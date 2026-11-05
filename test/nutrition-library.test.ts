@@ -67,7 +67,101 @@ function edit(id: string, value: string) {
   });
 }
 
+describe("food search keyboard", () => {
+  it.each(["button", "Enter"])("dismisses using %s without selecting food or losing the search", async (action) => {
+    cacheNutritionBarcodeProduct(food);
+    const onSaved = vi.fn();
+    const onOpenChange = vi.fn();
+    const onSavedMeal = vi.fn();
+    const onPhotoScan = vi.fn();
+    await render(React.createElement(FoodPickerSheet, {
+      open: true, onOpenChange, dayKey, initialMeal: "lunch", onSaved, onPhotoScan, onSavedMeal,
+    }));
+    const input = document.getElementById("food-search") as HTMLInputElement;
+    act(() => input.focus());
+    edit("food-search", "Test oats");
+    expect(document.activeElement).toBe(input);
+
+    if (action === "button") {
+      await clickLabel("Hide search keyboard");
+    } else {
+      const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+      act(() => input.dispatchEvent(enter));
+      expect(enter.defaultPrevented).toBe(true);
+    }
+
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Hide search keyboard");
+    expect(input.value).toBe("Test oats");
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(food.name);
+    expect(document.getElementById("food-quantity")).toBeNull();
+    expect(getNutritionEntries()).toHaveLength(0);
+    for (const callback of [onSaved, onOpenChange, onSavedMeal, onPhotoScan]) {
+      expect(callback).not.toHaveBeenCalled();
+    }
+
+    act(() => input.focus());
+    edit("food-search", "Test");
+    expect(document.activeElement).toBe(input);
+    expect(input.value).toBe("Test");
+  });
+
+  it("keeps the search focused while Enter confirms composed text", async () => {
+    await render(React.createElement(FoodPickerSheet, {
+      open: true, onOpenChange: vi.fn(), dayKey, initialMeal: "lunch", onSaved: vi.fn(),
+      onPhotoScan: vi.fn(), onSavedMeal: vi.fn(),
+    }));
+    const input = document.getElementById("food-search") as HTMLInputElement;
+    act(() => input.focus());
+    const enter = new KeyboardEvent("keydown", { key: "Enter", isComposing: true, bubbles: true, cancelable: true });
+    act(() => input.dispatchEvent(enter));
+    expect(enter.defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(input);
+  });
+});
+
 describe("nutrition library", () => {
+  it("paginates products and resets search results to the first page", async () => {
+    // JSDOM has no layout or scrollIntoView; pagination state is tested below.
+    vi.stubGlobal("requestAnimationFrame", vi.fn());
+    for (let i = 1; i <= 21; i += 1) {
+      upsertCustomNutritionFood({ ...food, name: `Product ${String(i).padStart(2, "0")}` }, `product-${i}`);
+    }
+    const props = { tab: "products" as const, entries: [], revision: 0, onEditMeal: vi.fn(), onEditFood: vi.fn(), onCreateRecipe: vi.fn(), onCreateFood: vi.fn() };
+    await render(React.createElement(NutritionLibrary, props));
+    const products = () => container.querySelectorAll('[aria-label="Food products"] li');
+    const previous = () => [...container.querySelectorAll("button")].find((button) => button.textContent === "Previous")!;
+    const next = () => [...container.querySelectorAll("button")].find((button) => button.textContent === "Next")!;
+    expect(products()).toHaveLength(10);
+    expect(previous().disabled).toBe(true);
+    expect(container.textContent).toContain("Showing 1–10 of 21 products");
+    const firstPage = [...products()].map((node) => node.textContent);
+    await click("Next");
+    expect(products()).toHaveLength(10);
+    expect([...products()].some((node) => firstPage.includes(node.textContent))).toBe(false);
+    expect(container.textContent).toContain("Showing 11–20 of 21 products");
+    await click("Next");
+    expect(products()).toHaveLength(1);
+    expect(next().disabled).toBe(true);
+    expect(container.textContent).toContain("Showing 21–21 of 21 products");
+    await click("Previous");
+    expect(container.textContent).toContain("Showing 11–20 of 21 products");
+
+    const search = container.querySelector<HTMLInputElement>('[aria-label="Search nutrition library"]')!;
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    await act(async () => {
+      setValue.call(search, "Product 21");
+      search.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(products()).toHaveLength(1);
+    expect(products()[0].textContent).toContain("Product 21");
+    expect(container.querySelector('[aria-label="Food product pages"]')).toBeNull();
+    await act(async () => {
+      setValue.call(search, "");
+      search.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(container.textContent).toContain("Showing 1–10 of 21 products");
+  });
+
   it("recovers used products from snapshots and prefers the current editable record", () => {
     const entry = addNutritionEntry({ ...mealItem, dayKey, meal: "lunch" })!;
     const builtin = { ...food, id: "unused", source: "builtin" as const };
@@ -148,6 +242,31 @@ describe("nutrition library", () => {
 });
 
 describe("nutrition calendar", () => {
+  it("opens calorie progress beside the calendar and follows the selected date", async () => {
+    const today = toDayKey();
+    const yesterday = dayKeyToDate(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+    addNutritionEntry({ dayKey: today, meal: "breakfast", name: "Breakfast", nutrients });
+    addNutritionEntry({ dayKey: today, meal: "lunch", name: "Lunch", nutrients });
+    addNutritionEntry({ dayKey: toDayKey(yesterday), meal: "dinner", name: "Dinner", nutrients });
+    await render(React.createElement(NutritionDashboard));
+    await click("Browse calendar");
+    const selectTab = async (label: string) => {
+      const tab = [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((node) => node.textContent === label)!;
+      await act(async () => tab.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 })));
+    };
+    await selectTab("Progress");
+    const rows = () => [...container.querySelectorAll("table tbody tr")];
+    expect(rows()).toHaveLength(2);
+    expect(rows().map((row) => row.querySelector("td")?.textContent)).toEqual(["200", "400"]);
+    await clickLabel("Previous day");
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0].querySelector("td")?.textContent).toBe("200");
+    await selectTab("Calendar");
+    expect(container.querySelector('[data-slot="calendar"]')).not.toBeNull();
+    expect(container.querySelector('[aria-current="date"]')?.getAttribute("aria-label")).toContain("food logged");
+  });
+
   it("updates the dashboard tracking when a calendar day is selected", async () => {
     const today = toDayKey();
     const yesterday = dayKeyToDate(today);

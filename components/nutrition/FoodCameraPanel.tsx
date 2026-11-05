@@ -170,7 +170,7 @@ export function FoodCameraPanel({
 
   return (
     <div className="space-y-3">
-      <div className={captureShape === "document" ? "relative aspect-[3/4] overflow-hidden rounded-2xl border bg-zinc-950" : "relative aspect-square overflow-hidden rounded-2xl border bg-zinc-950"}>
+      <div className={captureShape === "document" ? "relative mx-auto aspect-[3/4] w-full max-w-[27dvh] overflow-hidden rounded-2xl border bg-zinc-950" : "relative mx-auto aspect-square w-full max-w-[36dvh] overflow-hidden rounded-2xl border bg-zinc-950"}>
         <video
           ref={videoRef}
           muted
@@ -207,10 +207,6 @@ export function FoodCameraPanel({
 
       </div>
 
-      <p className="rounded-lg border bg-muted/30 px-3 py-2 text-center text-xs text-muted-foreground">
-        {guidance}
-      </p>
-
       {error && status !== "error" && (
         <p className="text-center text-sm text-destructive" role="alert">{error}</p>
       )}
@@ -242,6 +238,9 @@ export function FoodCameraPanel({
           </Button>
         )}
       </div>
+      <p className="rounded-lg border bg-muted/30 px-3 py-2 text-center text-xs text-muted-foreground">
+        {guidance}
+      </p>
     </div>
   );
 }

@@ -3,11 +3,13 @@
 import * as React from "react";
 import { format } from "date-fns";
 import { BarChart3, Scale } from "lucide-react";
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { dayKeyToDate } from "@/lib/date/day-key";
-import { nutritionProgressSummary } from "@/lib/nutrition/progress";
+import { nutritionDailyTotals, nutritionProgressSummary } from "@/lib/nutrition/progress";
 import { resolveNutritionTargetsForDay } from "@/lib/nutrition/target-plans";
 import type {
   NutritionEntry,
@@ -66,6 +68,11 @@ export function NutritionProgressCard({
       ),
     [bodyMetrics, summary.endDayKey, summary.startDayKey]
   );
+  const dailyCalories = React.useMemo(
+    () => nutritionDailyTotals(entries, summary.startDayKey, summary.endDayKey)
+      .map(({ dayKey, nutrients }) => ({ dayKey, caloriesKcal: nutrients.caloriesKcal })),
+    [entries, summary.startDayKey, summary.endDayKey]
+  );
   const weightChange =
     weights.length >= 2
       ? (weights[weights.length - 1].weightKg ?? 0) - (weights[0].weightKg ?? 0)
@@ -73,7 +80,7 @@ export function NutritionProgressCard({
 
   return (
     <Card className="mt-3 gap-3 py-4">
-      <CardHeader className="flex-row items-center justify-between gap-3 px-4">
+      <CardHeader className="flex-col gap-3 px-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <CardTitle className="flex items-center gap-2 text-sm">
             <BarChart3 className="size-4 text-primary" /> Progress
@@ -83,7 +90,7 @@ export function NutritionProgressCard({
           </p>
         </div>
         <Tabs value={String(days)} onValueChange={(value) => setDays(value === "30" ? 30 : 7)}>
-          <TabsList className="h-8">
+          <TabsList className="h-11">
             <TabsTrigger value="7" className="text-xs">7 days</TabsTrigger>
             <TabsTrigger value="30" className="text-xs">30 days</TabsTrigger>
           </TabsList>
@@ -96,6 +103,28 @@ export function NutritionProgressCard({
           </p>
         ) : (
           <>
+            <div>
+              <p className="mb-3 text-xs text-muted-foreground">Daily calories · only days with food logs are shown.</p>
+              <ChartContainer
+                config={{ caloriesKcal: { label: "Calories (kcal)", color: "var(--chart-1)" } }}
+                className="h-[220px] w-full"
+                role="img"
+                aria-label={`Daily logged calories for ${summary.loggedDays} days through ${format(dayKeyToDate(endDayKey), "MMMM d, yyyy")}`}
+              >
+                <BarChart accessibilityLayer data={dailyCalories} margin={{ left: 0, right: 4 }}>
+                  <CartesianGrid vertical={false} />
+                  <XAxis dataKey="dayKey" tickFormatter={(key) => format(dayKeyToDate(key), "MMM d")} tickLine={false} axisLine={false} tickMargin={8} minTickGap={24} />
+                  <YAxis width={44} tickLine={false} axisLine={false} />
+                  <ChartTooltip content={<ChartTooltipContent labelFormatter={(key) => format(dayKeyToDate(String(key)), "EEE, MMM d, yyyy")} />} />
+                  <Bar dataKey="caloriesKcal" fill="var(--color-caloriesKcal)" radius={6} maxBarSize={48} isAnimationActive={false} />
+                </BarChart>
+              </ChartContainer>
+              <table className="sr-only">
+                <caption>Daily logged calories</caption>
+                <thead><tr><th scope="col">Day</th><th scope="col">Calories (kcal)</th></tr></thead>
+                <tbody>{dailyCalories.map((day) => <tr key={day.dayKey}><th scope="row">{format(dayKeyToDate(day.dayKey), "MMMM d, yyyy")}</th><td>{number(day.caloriesKcal)}</td></tr>)}</tbody>
+              </table>
+            </div>
             <div className="grid grid-cols-3 gap-2">
               <div className="rounded-xl bg-muted/40 p-3">
                 <p className="text-[11px] text-muted-foreground">Avg calories</p>

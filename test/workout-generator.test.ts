@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { generateWorkout, suggestStartingWeightKg } from "@/lib/workout-generator";
+import { generateWorkout, suggestStartingWeightKg, type GeneratorOptions } from "@/lib/workout-generator";
 import { getExerciseStableId, type LibraryExercise } from "@/lib/exercises";
 import { resolveHomeEquipment } from "@/lib/storage/home-equipment";
 import { estimateWorkoutSeconds } from "@/lib/workout";
@@ -29,7 +29,7 @@ const base = {
   historyWeightKg: () => null,
 };
 
-const workingSets = (sets: { type?: string }[]) => sets.filter((s) => s.type !== "warmup");
+const workingSets = <T extends { type?: string }>(sets: T[]) => sets.filter((s) => s.type !== "warmup");
 const libOf = (name: string) => byName.get(name.toLowerCase())!;
 
 describe("generateWorkout — targeting", () => {
@@ -228,7 +228,7 @@ describe("generateWorkout — pull-up bar gate", () => {
 
 describe("generateWorkout — variants", () => {
   it("different seeds yield different selections when the pool is large", () => {
-    const opts = { ...base, targetMuscles: ["chest", "triceps"], goal: "muscle" as const };
+    const opts = { ...base, targetMuscles: ["chest", "triceps"], goal: "muscle" } satisfies GeneratorOptions;
     const a = generateWorkout(library, opts, 0).exercises.map((e) => e.name).join("|");
     const b = generateWorkout(library, opts, 3).exercises.map((e) => e.name).join("|");
     expect(a).not.toBe(b);

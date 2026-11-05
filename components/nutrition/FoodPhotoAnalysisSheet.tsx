@@ -467,100 +467,10 @@ export function FoodPhotoAnalysisSheet({
         </SheetHeader>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pb-4">
-          <div
-            className="flex items-center justify-between gap-3 rounded-xl border bg-muted/25 px-3 py-2.5"
-            aria-live="polite"
-          >
-            <div>
-              <p className="text-sm font-medium">Daily AI scans</p>
-              <p className="text-xs text-muted-foreground">Per device allowance</p>
-            </div>
-            {usageLoading ? (
-              <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Loader2 className="size-3.5 animate-spin" aria-hidden /> Checking…
-              </span>
-            ) : usage ? (
-              <div className="text-right">
-                <p className="text-sm font-semibold tabular-nums">
-                  {usage.unlimited
-                    ? "Unlimited scans enabled"
-                    : `${usage.dailyRemaining} of ${usage.dailyLimit} left today`}
-                </p>
-                {usage.unlimited ? (
-                  usage.model ? (
-                    <p className="text-xs text-muted-foreground">
-                      Owner model · {usage.model}
-                    </p>
-                  ) : null
-                ) : (
-                  <p className="text-xs text-muted-foreground tabular-nums">
-                    {usage.dailyLimit - usage.dailyRemaining} used
-                  </p>
-                )}
-              </div>
-            ) : (
-              <span className="text-xs text-muted-foreground">Count unavailable</span>
-            )}
-          </div>
-
-          {!analysis && (
-            <div className="grid grid-cols-2 gap-2 rounded-xl bg-muted p-1" aria-label="Photo scan type">
-              <Button type="button" size="sm" variant={analysisMode === "food" ? "default" : "ghost"} onClick={() => setAnalysisMode("food")}>
-                <Sparkles className="size-4" /> Meal photo
-              </Button>
-              <Button type="button" size="sm" variant={analysisMode === "label" ? "default" : "ghost"} onClick={() => setAnalysisMode("label")}>
-                <ScanText className="size-4" /> Nutrition label
-              </Button>
-            </div>
-          )}
-
           {!analysis ? (
             <>
-              {analysisMode === "food" && (
-                <div className="space-y-4 rounded-2xl border bg-muted/25 p-4">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="photo-known-weight">
-                      Known total weight in grams (optional)
-                    </Label>
-                    <NumberInput
-                      id="photo-known-weight"
-                      decimal
-                      value={knownWeight}
-                      onChange={(event) => setKnownWeight(event.target.value)}
-                      placeholder="e.g. 500"
-                      disabled={analyzing || scannerDisabledReason !== null}
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Enter the weight of the whole pictured meal, not just one ingredient.
-                    </p>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-3">
-                      <Label htmlFor="photo-meal-details">Meal details (optional)</Label>
-                      <span className="text-[11px] tabular-nums text-muted-foreground">
-                        {details.length}/{AI_PHOTO_DETAILS_MAX_LENGTH}
-                      </span>
-                    </div>
-                    <Textarea
-                      id="photo-meal-details"
-                      value={details}
-                      onChange={(event) => setDetails(event.target.value)}
-                      maxLength={AI_PHOTO_DETAILS_MAX_LENGTH}
-                      rows={3}
-                      placeholder="e.g. Chicken shawarma from Mr Laziz with chicken, fries, vegetables and harissa sauce"
-                      disabled={analyzing || scannerDisabledReason !== null}
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Add a dish name, restaurant or brand, ingredients, cooking method, and
-                      sauces. AI may check public web sources for named products.
-                    </p>
-                  </div>
-                </div>
-              )}
-
               {previewUrl ? (
-                <div className="relative aspect-square overflow-hidden rounded-2xl border bg-zinc-950">
+                <div className="relative mx-auto aspect-square w-full max-w-[36dvh] overflow-hidden rounded-2xl border bg-zinc-950">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={previewUrl} alt="Selected food" className="size-full object-contain" />
                 </div>
@@ -610,6 +520,58 @@ export function FoodPhotoAnalysisSheet({
                 <p className="truncate text-center text-xs text-muted-foreground">
                   Selected: {file.name}
                 </p>
+              )}
+
+              <div className="grid grid-cols-2 gap-2 rounded-xl bg-muted p-1" aria-label="Photo scan type">
+                <Button type="button" size="sm" disabled={analyzing} variant={analysisMode === "food" ? "default" : "ghost"} onClick={() => setAnalysisMode("food")}>
+                  <Sparkles className="size-4" /> Meal photo
+                </Button>
+                <Button type="button" size="sm" disabled={analyzing} variant={analysisMode === "label" ? "default" : "ghost"} onClick={() => setAnalysisMode("label")}>
+                  <ScanText className="size-4" /> Nutrition label
+                </Button>
+              </div>
+
+              {analysisMode === "food" && (
+                <div className="space-y-4 rounded-2xl border bg-muted/25 p-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="photo-known-weight">
+                      Known total weight in grams (optional)
+                    </Label>
+                    <NumberInput
+                      id="photo-known-weight"
+                      decimal
+                      value={knownWeight}
+                      onChange={(event) => setKnownWeight(event.target.value)}
+                      placeholder="e.g. 500"
+                      disabled={analyzing || scannerDisabledReason !== null}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Enter the weight of the whole pictured meal, not just one ingredient.
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <Label htmlFor="photo-meal-details">Meal details (optional)</Label>
+                      <span className="text-[11px] tabular-nums text-muted-foreground">
+                        {details.length}/{AI_PHOTO_DETAILS_MAX_LENGTH}
+                      </span>
+                    </div>
+                    <Textarea
+                      id="photo-meal-details"
+                      value={details}
+                      onChange={(event) => setDetails(event.target.value)}
+                      maxLength={AI_PHOTO_DETAILS_MAX_LENGTH}
+                      rows={3}
+                      placeholder="e.g. Chicken shawarma from Mr Laziz with chicken, fries, vegetables and harissa sauce"
+                      disabled={analyzing || scannerDisabledReason !== null}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Add a dish name, restaurant or brand, ingredients, cooking method, and
+                      sauces. AI may check public web sources for named products.
+                    </p>
+                  </div>
+                </div>
               )}
 
               {analysisMode === "label" && (
@@ -752,6 +714,42 @@ export function FoodPhotoAnalysisSheet({
               )}
             </>
           )}
+
+          <div
+            className="flex items-center justify-between gap-3 rounded-xl border bg-muted/25 px-3 py-2.5"
+            aria-live="polite"
+          >
+            <div>
+              <p className="text-sm font-medium">Daily AI scans</p>
+              <p className="text-xs text-muted-foreground">Per device allowance</p>
+            </div>
+            {usageLoading ? (
+              <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Loader2 className="size-3.5 animate-spin" aria-hidden /> Checking…
+              </span>
+            ) : usage ? (
+              <div className="text-right">
+                <p className="text-sm font-semibold tabular-nums">
+                  {usage.unlimited
+                    ? "Unlimited scans enabled"
+                    : `${usage.dailyRemaining} of ${usage.dailyLimit} left today`}
+                </p>
+                {usage.unlimited ? (
+                  usage.model ? (
+                    <p className="text-xs text-muted-foreground">
+                      Owner model · {usage.model}
+                    </p>
+                  ) : null
+                ) : (
+                  <p className="text-xs text-muted-foreground tabular-nums">
+                    {usage.dailyLimit - usage.dailyRemaining} used
+                  </p>
+                )}
+              </div>
+            ) : (
+              <span className="text-xs text-muted-foreground">Count unavailable</span>
+            )}
+          </div>
 
           {(error || scannerDisabledReason) && (
             <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive" role="alert">

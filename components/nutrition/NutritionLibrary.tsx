@@ -18,6 +18,7 @@ import { getNutritionSavedMeals, setNutritionSavedMealFavourite } from "@/lib/st
 import { cn } from "@/lib/utils";
 
 export type NutritionLibraryTab = "recipes" | "products" | "favourites";
+const PRODUCTS_PAGE_SIZE = 10;
 
 export function NutritionLibrary({ tab, entries, revision, onEditMeal, onEditFood, onCreateRecipe, onCreateFood }: {
   tab: NutritionLibraryTab;
@@ -34,6 +35,8 @@ export function NutritionLibrary({ tab, entries, revision, onEditMeal, onEditFoo
   const [query, setQuery] = React.useState("");
   const [loaded, setLoaded] = React.useState(false);
   const [limit, setLimit] = React.useState(40);
+  const [page, setPage] = React.useState(1);
+  const listTopRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     let active = true;
@@ -46,7 +49,10 @@ export function NutritionLibrary({ tab, entries, revision, onEditMeal, onEditFoo
     });
     return () => { active = false; };
   }, [revision]);
-  React.useEffect(() => setLimit(40), [query, tab]);
+  React.useEffect(() => {
+    setLimit(40);
+    setPage(1);
+  }, [query, tab]);
 
   const preferenceByKey = React.useMemo(() => new Map(preferences.map((preference) => [preference.foodKey, preference])), [preferences]);
   const personalFoods = React.useMemo(() => nutritionLibraryFoods(foods, entries, preferences), [foods, entries, preferences]);
@@ -83,9 +89,24 @@ export function NutritionLibrary({ tab, entries, revision, onEditMeal, onEditFoo
   const showMeals = tab !== "products";
   const showFoods = tab !== "recipes";
   const count = (showMeals ? visibleMeals.length : 0) + (showFoods ? visibleFoods.length : 0);
+  const totalPages = Math.max(1, Math.ceil(visibleFoods.length / PRODUCTS_PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const startIndex = (currentPage - 1) * PRODUCTS_PAGE_SIZE;
+  const pageFoods = tab === "products"
+    ? visibleFoods.slice(startIndex, startIndex + PRODUCTS_PAGE_SIZE)
+    : visibleFoods.slice(0, limit);
+
+  React.useEffect(() => {
+    if (page !== currentPage) setPage(currentPage);
+  }, [page, currentPage]);
+
+  const goToPage = (nextPage: number) => {
+    setPage(nextPage);
+    window.requestAnimationFrame(() => listTopRef.current?.scrollIntoView({ block: "start" }));
+  };
 
   return (
-    <div className="space-y-4">
+    <div ref={listTopRef} className="scroll-mt-4 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold">{tab === "recipes" ? "My recipes & meals" : tab === "products" ? "My food products" : "My favourites"}</h2>
@@ -116,7 +137,7 @@ export function NutritionLibrary({ tab, entries, revision, onEditMeal, onEditFoo
           </section>}
           {showFoods && visibleFoods.length > 0 && <section className="space-y-2" aria-label="Food products">
             {tab === "favourites" && <h3 className="text-sm font-semibold">Products</h3>}
-            <ul className="space-y-2">{visibleFoods.slice(0, limit).map((food) => {
+            <ul className="space-y-2">{pageFoods.map((food) => {
               const key = nutritionFoodKey(food);
               return <li key={key}><Card className="py-0"><CardContent className="p-3">
                 <div className="flex items-start justify-between gap-2">
@@ -127,7 +148,19 @@ export function NutritionLibrary({ tab, entries, revision, onEditMeal, onEditFoo
               </CardContent></Card></li>;
             })}</ul>
           </section>}
-          {((showMeals && visibleMeals.length > limit) || (showFoods && visibleFoods.length > limit)) && <Button type="button" variant="outline" className="w-full" onClick={() => setLimit((current) => current + 40)}>Show more</Button>}
+          {tab === "products" && totalPages > 1 && (
+            <nav className="space-y-2 rounded-lg border bg-muted/30 p-3" aria-label="Food product pages">
+              <p className="text-center text-xs text-muted-foreground" aria-live="polite">
+                Showing {startIndex + 1}–{startIndex + pageFoods.length} of {visibleFoods.length} products
+              </p>
+              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                <Button type="button" variant="outline" className="min-h-11" onClick={() => goToPage(currentPage - 1)} disabled={currentPage === 1}>Previous</Button>
+                <span className="px-1 text-sm font-medium tabular-nums">{currentPage} / {totalPages}</span>
+                <Button type="button" variant="outline" className="min-h-11" onClick={() => goToPage(currentPage + 1)} disabled={currentPage === totalPages}>Next</Button>
+              </div>
+            </nav>
+          )}
+          {tab !== "products" && ((showMeals && visibleMeals.length > limit) || (showFoods && visibleFoods.length > limit)) && <Button type="button" variant="outline" className="w-full" onClick={() => setLimit((current) => current + 40)}>Show more</Button>}
         </>
       )}
     </div>

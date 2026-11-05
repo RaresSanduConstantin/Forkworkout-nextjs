@@ -18,6 +18,24 @@ export type NutritionProgressSummary = {
   proteinReachedDays: number;
 };
 
+/** Local calendar days with food logs, including intentional zero-calorie logs. */
+export function nutritionDailyTotals(
+  entries: NutritionEntry[],
+  startDayKey: string,
+  endDayKey: string
+): { dayKey: string; nutrients: NutritionNutrients }[] {
+  const byDay = new Map<string, NutritionEntry[]>();
+  for (const entry of entries) {
+    if (entry.dayKey < startDayKey || entry.dayKey > endDayKey) continue;
+    const current = byDay.get(entry.dayKey) ?? [];
+    current.push(entry);
+    byDay.set(entry.dayKey, current);
+  }
+  return Array.from(byDay.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([dayKey, dayEntries]) => ({ dayKey, nutrients: sumNutrients(dayEntries) }));
+}
+
 export function nutritionProgressSummary(
   entries: NutritionEntry[],
   endDayKey: string,
@@ -29,21 +47,12 @@ export function nutritionProgressSummary(
   const start = new Date(end);
   start.setDate(start.getDate() - safeDays + 1);
   const startDayKey = toDayKey(start);
-  const byDay = new Map<string, NutritionEntry[]>();
-
-  for (const entry of entries) {
-    if (entry.dayKey < startDayKey || entry.dayKey > endDayKey) continue;
-    const current = byDay.get(entry.dayKey) ?? [];
-    current.push(entry);
-    byDay.set(entry.dayKey, current);
-  }
 
   let calorieTargetDays = 0;
   let calorieRangeDays = 0;
   let proteinTargetDays = 0;
   let proteinReachedDays = 0;
-  const dailyTotals = Array.from(byDay.entries()).map(([dayKey, dayEntries]) => {
-    const total = sumNutrients(dayEntries);
+  const dailyTotals = nutritionDailyTotals(entries, startDayKey, endDayKey).map(({ dayKey, nutrients: total }) => {
     const targets = targetsForDay(dayKey);
     if (targets?.caloriesKcal) {
       calorieTargetDays += 1;

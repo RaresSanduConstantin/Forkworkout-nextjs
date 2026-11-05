@@ -527,7 +527,21 @@ export function NutritionDashboard() {
           <TabsTrigger value="favourites" className="min-w-0 px-1 text-xs sm:text-sm">Favourites</TabsTrigger>
         </TabsList>
         <TabsContent value="daily">
-          <NutritionDateNavigation dayKey={dayKey} loggedDayKeys={loggedDayKeys} onDayChange={setDayKey} />
+          <NutritionDateNavigation
+            dayKey={dayKey}
+            loggedDayKeys={loggedDayKeys}
+            onDayChange={setDayKey}
+            progress={
+              <NutritionProgressCard
+                entries={entries}
+                endDayKey={dayKey}
+                targets={targets}
+                targetHistory={targetHistory}
+                bodyMetrics={bodyMetrics}
+                trainingDayKeys={trainingDayKeys}
+              />
+            }
+          />
 
       <Card
         className={`relative overflow-hidden transition-colors duration-500 ${
@@ -882,15 +896,6 @@ export function NutritionDashboard() {
           );
         })}
       </div>
-
-      <NutritionProgressCard
-        entries={entries}
-        endDayKey={dayKey}
-        targets={targets}
-        targetHistory={targetHistory}
-        bodyMetrics={bodyMetrics}
-        trainingDayKeys={trainingDayKeys}
-      />
 
         </TabsContent>
         {(["recipes", "products", "favourites"] as NutritionLibraryTab[]).map((libraryTab) => (

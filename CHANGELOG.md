@@ -13,6 +13,8 @@ using `Added`, `Changed`, `Fixed`, `Removed`, and `Security` where appropriate.
 
 ### Added
 
+- Added a Progress tab inside the Nutrition calendar with daily logged-calorie
+  charts and the existing 7-day and 30-day nutrition summaries.
 - Added Nutrition tabs for daily tracking, saved recipes and meals, previously
   used food products, and favourites, with search, direct editing, and persistent
   stars. Product edits preserve earlier logs; catalog customizations save as a
@@ -39,7 +41,7 @@ using `Added`, `Changed`, `Fixed`, `Removed`, and `Security` where appropriate.
   in-app playback across every editable How to flow.
 - Added persistent stars for saved meals and recipes, with favourites shown
   first in quick suggestions and the full saved-meal list.
-- Added optional meal details before food photo capture so dish names,
+- Added optional meal details to food photo scans so dish names,
   restaurants, brands, ingredients, cooking methods, and sauces can improve AI
   estimates, with conditional public-web lookup and visible source links.
 - Added a Meal Ideas sheet beneath Photo Scan with free local matches from known
@@ -131,6 +133,11 @@ using `Added`, `Changed`, `Fixed`, `Removed`, and `Security` where appropriate.
 
 ### Fixed
 
+- Added a Done button beside Add Food search and a keyboard Done/Enter action
+  so the phone keyboard can be dismissed without selecting a food, triggering
+  another action, or losing the current search.
+- Prevented switching photo scan types during an active AI analysis so confirmed
+  foods retain the correct meal-photo or nutrition-label source.
 - Kept the expanded Nutrition calendar's date rows above its legend on mobile
   browsers by giving the day buttons explicit heights and using native table rows.
 - Preserved brand and optional fiber, sugar, and sodium values when editing
@@ -193,20 +200,21 @@ using `Added`, `Changed`, `Fixed`, `Removed`, and `Security` where appropriate.
 
 ### Changed
 
+- Nutrition Products now shows 10 items per page with Previous/Next controls,
+  result counts, and a fresh first page when searching.
+- Photo Scan now opens with the camera and Take photo action first, with a
+  screen-sized preview and optional weight, meal details, and scan allowance
+  below the photo controls.
 - Live workout supersets now keep their exercises adjacent and advance in
   round-robin order, automatically focusing the partner exercise before
   returning to the first exercise's next set while the complete active group
   shares the violet current-state background.
-- Moved the optional known total weight above the food photo controls so users
-  can provide the strongest portion clue before taking or choosing a photo.
 - Collapsed local nutrition matches behind an expandable summary so AI meal
   generation remains easier to reach on small screens.
 - Kept Gentle, Recommended, and Focused nutrition estimates stable while adding
   a fourth calorie and macro option calculated from the selected goal timeframe.
 - Added subtle category-specific color tints to the breakfast, lunch, dinner,
   and snacks cards so daily food logs are easier to scan at a glance.
-- Moved the 7-day and 30-day nutrition progress summary below the meal logging
-  categories so daily food entry stays immediately accessible.
 - Saved-meal details now allow per-item quantity edits with live nutrient
   recalculation, optional template updates, and serving-aware logged amounts.
 - Recipe creation now defaults to saving without logging food, uses clearer

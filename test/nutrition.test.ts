@@ -8,7 +8,7 @@ import {
   sumNutrients,
   workoutCaloriesForDay,
 } from "@/lib/nutrition/calculations";
-import { nutritionProgressSummary } from "@/lib/nutrition/progress";
+import { nutritionDailyTotals, nutritionProgressSummary } from "@/lib/nutrition/progress";
 import { buildExport, mergeImport } from "@/lib/storage/transfer";
 import {
   addNutritionEntries,
@@ -161,6 +161,24 @@ describe("nutrition calculations", () => {
         "2026-09-20"
       )
     ).toBe(350);
+  });
+
+  it("groups calories by local logged date, sums meals, and excludes days outside the range", () => {
+    const entry = (dayKey: string, caloriesKcal: number) => ({
+      ...quickAdd, id: `${dayKey}-${caloriesKcal}`, dayKey,
+      source: "quick_add" as const,
+      nutrients: { caloriesKcal, proteinG: 0, carbsG: 0, fatG: 0 },
+      // The log's local date takes precedence over its UTC creation timestamp.
+      createdAt: "2026-10-26T00:30:00.000Z", updatedAt: "2026-10-26T00:30:00.000Z",
+    });
+    const entries = [entry("2026-10-26", 300), entry("2026-10-25", 0), entry("2026-10-26", 500), entry("2026-10-24", 900), entry("2026-10-29", 100)];
+    const originalOrder = [...entries];
+    const totals = nutritionDailyTotals(entries, "2026-10-25", "2026-10-28");
+    expect(totals.map(({ dayKey, nutrients }) => [dayKey, nutrients.caloriesKcal])).toEqual([
+      ["2026-10-25", 0], ["2026-10-26", 800],
+    ]);
+    expect(entries).toEqual(originalOrder);
+    expect(nutritionDailyTotals([], "2026-10-25", "2026-10-28")).toEqual([]);
   });
 
   it("calculates progress averages from logged days without treating missing days as zero", () => {
@@ -494,10 +512,10 @@ describe("nutrition storage", () => {
 
   it("keeps starred saved meals first and preserves the preference through edits", () => {
     const first = saveMealFromItems("First meal", [
-      { ...quickAdd, name: "First food" },
+      { ...quickAdd, name: "First food", source: "quick_add" },
     ])!;
     const second = saveMealFromItems("Second meal", [
-      { ...quickAdd, name: "Second food" },
+      { ...quickAdd, name: "Second food", source: "quick_add" },
     ])!;
 
     expect(setNutritionSavedMealFavourite(first.id, true)?.favourite).toBe(true);

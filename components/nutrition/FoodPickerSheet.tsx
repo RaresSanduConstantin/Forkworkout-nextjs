@@ -6,6 +6,7 @@ import {
   Barcode,
   ChefHat,
   Globe2,
+  Keyboard,
   Loader2,
   Pencil,
   Plus,
@@ -218,6 +219,8 @@ export function FoodPickerSheet({
   const [preferences, setPreferences] = React.useState<NutritionFoodPreference[]>([]);
   const [loading, setLoading] = React.useState(false);
   const [query, setQuery] = React.useState("");
+  const searchInputRef = React.useRef<HTMLInputElement>(null);
+  const dismissKeyboardRef = React.useRef<HTMLButtonElement>(null);
   const [selectedFood, setSelectedFood] = React.useState<NutritionFood | null>(null);
   const [quantity, setQuantity] = React.useState("100");
   const [editingCustom, setEditingCustom] = React.useState<NutritionFood | null>(null);
@@ -858,6 +861,11 @@ export function FoodPickerSheet({
     toast.success("Custom food deleted");
   };
 
+  const dismissSearchKeyboard = () => {
+    searchInputRef.current?.blur();
+    dismissKeyboardRef.current?.focus({ preventScroll: true });
+  };
+
   return (
     <>
       <Sheet open={open} onOpenChange={onOpenChange}>
@@ -931,14 +939,36 @@ export function FoodPickerSheet({
                     </div>
                   </section>
                 )}
-                <div className="relative">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                    className="pl-9"
-                    placeholder="Foods or saved recipes…"
-                  />
+                <div className="flex items-center gap-2">
+                  <div className="relative min-w-0 flex-1">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      ref={searchInputRef}
+                      id="food-search"
+                      value={query}
+                      onChange={(event) => setQuery(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                          event.preventDefault();
+                          dismissSearchKeyboard();
+                        }
+                      }}
+                      enterKeyHint="done"
+                      aria-label="Search foods or saved recipes"
+                      className="min-h-11 pl-9"
+                      placeholder="Foods or saved recipes…"
+                    />
+                  </div>
+                  <Button
+                    ref={dismissKeyboardRef}
+                    type="button"
+                    variant="secondary"
+                    className="min-h-11"
+                    aria-label="Hide search keyboard"
+                    onClick={dismissSearchKeyboard}
+                  >
+                    <Keyboard className="size-4" /> Done
+                  </Button>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <Button
