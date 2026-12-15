@@ -10,6 +10,14 @@
     "lint": "next lint",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:report": "playwright show-report",
+    "browser:install": "playwright install chromium",
+    "browser:open": "node scripts/browser.mjs open",
+    "browser:screenshot": "node scripts/browser.mjs screenshot",
+    "browser:mcp": "node scripts/playwright-mcp.mjs",
     "nutrition:catalog": "node scripts/build-nutrition-catalog.mjs"
   },
   "dependencies": {
@@ -57,6 +65,8 @@
   "devDependencies": {
     "@ducanh2912/next-pwa": "^10.2.9",
     "@eslint/eslintrc": "^3",
+    "@playwright/mcp": "0.0.87",
+    "@playwright/test": "1.66.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

@@ -13,6 +13,9 @@
 # testing
 /coverage
 /test/fixtures/private/
+/artifacts/browser/
+/playwright-report/
+/test-results/
 
 # next.js
 /.next/

@@ -1,0 +1,9 @@
+{
+  "servers": {
+    "playwright": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["${workspaceFolder}/scripts/playwright-mcp.mjs"]
+    }
+  }
+}

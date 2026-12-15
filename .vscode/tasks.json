@@ -1,0 +1,21 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Browser: Screenshot nutrition on mobile",
+      "type": "process",
+      "command": "npm",
+      "args": ["run", "browser:screenshot", "--", "--path", "/nutrition", "--tab", "Suggested Recipes", "--viewport", "mobile"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Browser: Run responsive checks",
+      "type": "process",
+      "command": "npm",
+      "args": ["run", "test:e2e"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    }
+  ]
+}

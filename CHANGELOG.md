@@ -13,6 +13,14 @@ using `Added`, `Changed`, `Fixed`, `Removed`, and `Security` where appropriate.
 
 ### Added
 
+- Added permanent Playwright browser tools for design reviews, responsive
+  screenshots, and browser checks, with VS Code preview/debug configurations,
+  an isolated agent browser, and a reusable guide for future design work.
+- Added a Suggested Recipes nutrition tab with all 237 recipes and original
+  photos from the supplied Romanian recipe book and meal plan, 35 overlapping
+  recipes merged with references to both sources, English/Romanian
+  ingredient search, estimated difficulty and meal filters, kitchen ingredient
+  matching, missing-ingredient lists, and full preparation instructions offline.
 - Added a Progress tab inside the Nutrition calendar with daily logged-calorie
   charts and the existing 7-day and 30-day nutrition summaries.
 - Added Nutrition tabs for daily tracking, saved recipes and meals, previously
@@ -200,6 +208,8 @@ using `Added`, `Changed`, `Fixed`, `Removed`, and `Security` where appropriate.
 
 ### Changed
 
+- Simplified Suggested Recipes by removing the author credit, original recipe
+  numbers, and PDF page references from the catalog and recipe details.
 - Nutrition Products now shows 10 items per page with Previous/Next controls,
   result counts, and a fresh first page when searching.
 - Photo Scan now opens with the camera and Take photo action first, with a

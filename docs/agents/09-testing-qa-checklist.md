@@ -157,6 +157,17 @@ Test:
 
 ## Responsive QA
 
+Use the permanent tooling described in `docs/BROWSER_WORKFLOW.md`:
+
+```sh
+npm run browser:screenshot -- --path /nutrition --tab "Suggested Recipes" --viewport mobile
+npm run browser:screenshot -- --path /nutrition --tab "Suggested Recipes" --viewport desktop --theme dark
+npm run test:e2e
+```
+
+Inspect the captured PNG files, not only the automated test output. The VS Code
+Playwright extension can run these checks and show their browser/trace views.
+
 Test widths:
 
 - 320px

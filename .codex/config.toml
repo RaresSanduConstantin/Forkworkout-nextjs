@@ -1,0 +1,5 @@
+[mcp_servers.playwright]
+command = "npm"
+args = ["run", "--silent", "browser:mcp"]
+startup_timeout_sec = 60
+tool_timeout_sec = 60

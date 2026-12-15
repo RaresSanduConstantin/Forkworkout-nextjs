@@ -1,0 +1,23 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "ForkWorkout: Preview running app inside VS Code",
+      "type": "editor-browser",
+      "request": "launch",
+      "url": "http://localhost:3000/app"
+    },
+    {
+      "name": "ForkWorkout: Start app and preview inside VS Code",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run dev -- --hostname 127.0.0.1 --port 3000",
+      "cwd": "${workspaceFolder}",
+      "serverReadyAction": {
+        "pattern": "Local:\\s+(https?://\\S+)",
+        "uriFormat": "%s/app",
+        "action": "openIntegratedBrowser"
+      }
+    }
+  ]
+}

@@ -20,6 +20,24 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Browser preview and design reviews
+
+Playwright is installed for browser inspection, screenshots, and mobile/tablet/
+desktop checks. In VS Code, press **F5** with **ForkWorkout: Preview running app
+inside VS Code** selected to view the running app in an editor browser tab.
+The official Playwright extension is included in workspace recommendations.
+
+With `npm run dev` running, capture a specific screen:
+
+```sh
+npm run browser:screenshot -- --path /nutrition --tab "Suggested Recipes" --viewport mobile
+npm run test:e2e
+```
+
+Future agents can use the project-configured Playwright MCP browser or these
+commands. Setup, example prompts, screenshot paths, and VS Code controls are in
+[the browser workflow guide](docs/BROWSER_WORKFLOW.md).
+
 ## Local data and recovery
 
 ForkWorkout is account-free and local-first:
@@ -108,6 +126,16 @@ Keep this variable server-only. Do not use a `NEXT_PUBLIC_` prefix and do not
 commit the key. ForkWorkout sends only those fallback online food searches through
 `/api/nutrition/search` to both providers, then caches only the food selected by
 the user locally. Open Food Facts remains available when no USDA key is set.
+
+## Suggested recipes
+
+**Nutrition → Suggested Recipes** offers 237 offline recipes extracted from
+the supplied Romanian recipe book and meal plan. Search by recipe or ingredient
+in English or Romanian, filter by meal and estimated difficulty, and select
+ingredients in your kitchen to see matching recipes and missing items. Each
+recipe includes its photo, full-batch amounts, preparation steps, time, and
+per-serving nutrition. The 35 recipes appearing in both PDFs are shown once.
+See [recipe extraction and matching notes](docs/NUTRITION_RECIPES.md).
 
 ## AI nutrition features (optional)
 

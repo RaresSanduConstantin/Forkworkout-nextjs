@@ -302,6 +302,22 @@ Checklist:
 
 ---
 
+## Browser inspection for design work
+
+For UI/layout changes or requests to open and inspect the app, read
+`docs/BROWSER_WORKFLOW.md` and use the installed Playwright tooling.
+
+- Prefer the configured Playwright MCP tools for interactive navigation.
+- If MCP tools are unavailable in the current session, use
+  `npm run browser:screenshot -- --path /nutrition --tab "Suggested Recipes" --viewport mobile`
+  (adapt the route/tab), then inspect the PNG with an image-viewing tool.
+- Reuse the running dev server. Do not run a production build into its live
+  `.next` directory; production checks need a separate copy/checkout.
+- For changed layouts, inspect mobile and desktop screenshots and the affected
+  dialogs/states. Screenshots and reports belong in `artifacts/browser/`.
+- Use fresh test browser contexts and preserve the user's actual browser data.
+- Run `npm run test:e2e` for the responsive browser checks when relevant.
+
 ## Suggested Working Method
 
 Work in small, reviewable steps:

@@ -1,6 +1,6 @@
 # Nutrition Feature Roadmap
 
-Last updated: 2026-09-21
+Last updated: 2026-12-15
 
 This document is the durable implementation checkpoint for ForkWorkout's
 local-first Nutrition section. Update it whenever a phase or meaningful task is
@@ -46,6 +46,28 @@ completed so work can resume without relying on chat history.
   rather than crashing.
 - Nutrition data must participate in JSON backup/restore, full reset, storage
   diagnostics, migrations, and IndexedDB revision reconciliation.
+
+## Suggested recipes — supplied recipe book and meal plan
+
+Status: Implemented; installed-phone/PWA QA pending
+
+- [x] Import all 237 recipes and original photos from the supplied recipe book
+      and plan; merge 35 duplicates with references to both PDFs.
+- [x] Add a Suggested Recipes tab alongside the existing nutrition sections.
+- [x] Support recipe/ingredient search in English and Romanian, meal filters,
+      estimated Easy/Medium/Hard ratings, and preparation-time sorting.
+- [x] Match selected kitchen ingredients, source substitutions, and optional
+      ingredients; show missing ingredients and ready-to-cook results.
+- [x] Show batch amounts, numbered steps, preparation/total time, per-serving
+      nutrition, and original tips.
+- [x] Keep author credits and PDF page references in import metadata rather
+      than displaying them in the recipe browser or details.
+- [x] Keep the catalog bundled and separate from user storage and paid AI.
+- [x] Pass 376 tests, lint, production build, responsive touch-emulation checks,
+      and first-open offline recipe/photo verification in a fresh browser context.
+- [ ] Complete touch and cold-offline QA on an installed phone PWA.
+
+Source/extraction and matching decisions: `docs/NUTRITION_RECIPES.md`.
 
 ## Phase 1 — Daily dashboard and Quick Add
 

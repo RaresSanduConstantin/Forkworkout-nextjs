@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import { format } from "date-fns";
 import {
   Apple,
@@ -103,6 +104,10 @@ import {
   updateNutritionEntry,
 } from "@/lib/storage/nutrition-storage";
 import { importNutritionSavedMeal } from "@/lib/storage/nutrition-meal-storage";
+
+const SuggestedRecipes = dynamic(() => import("./SuggestedRecipes"), {
+  loading: () => <p role="status" className="py-8 text-center text-sm text-muted-foreground">Loading suggested recipes…</p>,
+});
 
 const MEAL_META: Record<
   NutritionMeal,
@@ -520,11 +525,12 @@ export function NutritionDashboard() {
       />
 
       <Tabs value={tab} onValueChange={setTab} className="gap-4">
-        <TabsList className="grid h-12 w-full grid-cols-4" aria-label="Nutrition sections">
-          <TabsTrigger value="daily" className="min-w-0 px-1 text-xs sm:text-sm">Daily log</TabsTrigger>
-          <TabsTrigger value="recipes" className="min-w-0 px-1 text-xs sm:text-sm">Recipes</TabsTrigger>
-          <TabsTrigger value="products" className="min-w-0 px-1 text-xs sm:text-sm">Products</TabsTrigger>
-          <TabsTrigger value="favourites" className="min-w-0 px-1 text-xs sm:text-sm">Favourites</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-3 gap-1 group-data-[orientation=horizontal]/tabs:h-auto sm:flex" aria-label="Nutrition sections">
+          <TabsTrigger value="daily" className="min-h-11 min-w-0 px-2 text-xs sm:text-sm">Daily log</TabsTrigger>
+          <TabsTrigger value="suggested" className="col-span-2 min-h-11 min-w-0 px-2 text-xs sm:flex-none sm:px-3 sm:text-sm">Suggested Recipes</TabsTrigger>
+          <TabsTrigger value="recipes" className="min-h-11 min-w-0 px-2 text-xs sm:text-sm">Recipes</TabsTrigger>
+          <TabsTrigger value="products" className="min-h-11 min-w-0 px-2 text-xs sm:text-sm">Products</TabsTrigger>
+          <TabsTrigger value="favourites" className="min-h-11 min-w-0 px-2 text-xs sm:text-sm">Favourites</TabsTrigger>
         </TabsList>
         <TabsContent value="daily">
           <NutritionDateNavigation
@@ -897,6 +903,9 @@ export function NutritionDashboard() {
         })}
       </div>
 
+        </TabsContent>
+        <TabsContent value="suggested">
+          <SuggestedRecipes />
         </TabsContent>
         {(["recipes", "products", "favourites"] as NutritionLibraryTab[]).map((libraryTab) => (
           <TabsContent key={libraryTab} value={libraryTab}>
