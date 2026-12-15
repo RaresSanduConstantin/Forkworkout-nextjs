@@ -35,6 +35,7 @@ import {
 import { ExerciseCombobox } from "./ExerciseCombobox";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { BottomActionBar } from "@/components/layout/BottomActionBar";
+import { ViewportAnchor } from "@/components/layout/ViewportAnchor";
 import { honkFont } from "@/lib/honkFont";
 import { cn } from "@/lib/utils";
 
@@ -209,6 +210,11 @@ const StartWorkoutComponent = () => {
   restSoundRef.current = restSound;
   const [vibrationSupported, setVibrationSupported] = useState(false);
   const [restNextLabel, setRestNextLabel] = useState<string | null>(null);
+  const restHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const restReturnFocusRef = useRef<HTMLButtonElement | null>(null);
+  const pendingSetScrollRef = useRef<SessionSetTarget | null>(null);
+  const restExpandedRef = useRef(false);
+  restExpandedRef.current = resting && !restMinimized;
 
   const [selectedExercise, setSelectedExercise] = useState<string>("");
   const [showInfoModal, setShowInfoModal] = useState(false);
@@ -428,7 +434,16 @@ const StartWorkoutComponent = () => {
     };
     tick();
     const id = setInterval(tick, 500);
-    return () => clearInterval(id);
+    const syncOnResume = () => {
+      if (document.visibilityState === "visible") tick();
+    };
+    document.addEventListener("visibilitychange", syncOnResume);
+    window.addEventListener("pageshow", syncOnResume);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", syncOnResume);
+      window.removeEventListener("pageshow", syncOnResume);
+    };
   }, [resting, restEndsAt]);
 
   // Stop resting entirely (skip): closes the dialog/pill and resets the count.
@@ -637,6 +652,19 @@ const StartWorkoutComponent = () => {
     });
   };
 
+  const scrollToPendingSessionSet = () => {
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const target = pendingSetScrollRef.current;
+        if (!target || restExpandedRef.current || document.querySelector("[data-rest-timer-dialog]")) return;
+        pendingSetScrollRef.current = null;
+        document
+          .querySelector(`[data-session-set="${target.exerciseIndex}-${target.setIndex}"]`)
+          ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      })
+    );
+  };
+
   const focusSessionSet = (target: SessionSetTarget) => {
     const exercise = workout?.exercises[target.exerciseIndex];
     if (!exercise) return;
@@ -655,15 +683,8 @@ const StartWorkoutComponent = () => {
       next.delete(exerciseId);
       return next;
     });
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        document
-          .querySelector(
-            `[data-session-set="${target.exerciseIndex}-${target.setIndex}"]`
-          )
-          ?.scrollIntoView({ behavior: "smooth", block: "center" });
-      })
-    );
+    pendingSetScrollRef.current = target;
+    scrollToPendingSessionSet();
   };
 
   // --- Immutable session mutators ---
@@ -1119,7 +1140,7 @@ const StartWorkoutComponent = () => {
     applyExerciseReplacement(replaceExerciseIndex, replacement);
   };
 
-  const handleComplete = (exIdx: number, setIdx: number) => {
+  const handleComplete = (exIdx: number, setIdx: number, trigger: HTMLButtonElement) => {
     const set = workout?.exercises[exIdx]?.sets[setIdx];
     // A second tap undoes completion without introducing a separate skipped
     // state. Users can delete a set when they do not intend to perform it.
@@ -1170,6 +1191,12 @@ const StartWorkoutComponent = () => {
       restSeconds ? String(restSeconds) : ""
     );
     if (!eff) return;
+    restReturnFocusRef.current = trigger;
+    // Completing a set may leave its number input focused on iOS. Dismiss that
+    // keyboard before opening rest, and never restore input focus on close.
+    if (document.activeElement instanceof HTMLElement && document.activeElement.matches("input, textarea, [contenteditable=true]")) {
+      document.activeElement.blur();
+    }
     const label = nextUpLabel(exIdx, setIdx);
     const endsAt = Date.now() + eff * 1000;
     setRestNextLabel(label);
@@ -1886,7 +1913,7 @@ const StartWorkoutComponent = () => {
                                 }
                                 size="icon"
                                 className="size-11"
-                                onClick={() => handleComplete(exIdx, setIdx)}
+                                onClick={(event) => handleComplete(exIdx, setIdx, event.currentTarget)}
                                 aria-label={
                                   set.status === "done"
                                     ? "Set done — tap to undo"
@@ -2198,11 +2225,26 @@ const StartWorkoutComponent = () => {
         }}
       >
         <DialogContent
+          viewportAware
+          data-rest-timer-dialog
           className="max-h-[calc(100dvh-1rem)] w-[min(24rem,calc(100vw-1.5rem))] max-w-none gap-4 overflow-y-auto overscroll-contain p-4 text-center landscape:gap-2 landscape:py-3 sm:max-w-none sm:p-5"
           onInteractOutside={() => setRestMinimized(true)}
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            restHeadingRef.current?.focus({ preventScroll: true });
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            if (restReturnFocusRef.current?.isConnected) {
+              restReturnFocusRef.current.focus({ preventScroll: true });
+            }
+            // Superset focus changes wait until the modal and its scroll lock
+            // have gone away instead of scrolling the document underneath it.
+            scrollToPendingSessionSet();
+          }}
         >
           <DialogDescription className="sr-only">Rest timer countdown</DialogDescription>
-          <DialogTitle className="text-2xl font-bold landscape:text-xl">{honkFont("Rest Time")}</DialogTitle>
+          <DialogTitle ref={restHeadingRef} tabIndex={-1} className="text-2xl font-bold outline-none landscape:text-xl">{honkFont("Rest Time")}</DialogTitle>
           <div className="font-mono text-6xl font-bold text-primary tabular-nums landscape:text-4xl">
             {countdown}s
           </div>
@@ -2278,7 +2320,7 @@ const StartWorkoutComponent = () => {
 
       {/* Minimized rest timer — floating pill that keeps counting down */}
       {resting && restMinimized && (
-        <div className="fixed inset-x-0 bottom-20 z-50 flex justify-center px-4">
+        <ViewportAnchor bottom="calc(5rem + env(safe-area-inset-bottom))" className="z-50 flex justify-center px-4">
           <div className="flex items-center gap-3 rounded-full border bg-background/95 py-2 pl-4 pr-2 shadow-lg backdrop-blur">
             <button
               type="button"
@@ -2299,7 +2341,7 @@ const StartWorkoutComponent = () => {
               <X className="size-4" />
             </Button>
           </div>
-        </div>
+        </ViewportAnchor>
       )}
 
       <Dialog open={confirmRemoveExIdx !== null} onOpenChange={(o) => !o && setConfirmRemoveExIdx(null)}>
@@ -2621,7 +2663,7 @@ const StartWorkoutComponent = () => {
         </DialogContent>
       </Dialog>
 
-      <BottomActionBar>
+      <BottomActionBar role="region" aria-label="Workout actions">
         <Button variant="outline" className="flex-1" onClick={requestExit}>
           Cancel
         </Button>

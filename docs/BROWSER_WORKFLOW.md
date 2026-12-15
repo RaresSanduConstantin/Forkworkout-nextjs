@@ -18,7 +18,8 @@ Install the recommended **Playwright Test for VS Code** extension, published by
 Microsoft (`ms-playwright.playwright`). It is already installed on the current
 machine. The project pins `@playwright/test` and `@playwright/mcp` in
 `package.json`; Chromium is installed in Playwright's browser cache rather than
-committed to Git.
+committed to Git. `browser:install` also installs WebKit for the iPhone browser
+project; this is desktop WebKit with iPhone emulation, not an installed iOS app.
 
 ## Preview inside VS Code
 
@@ -35,8 +36,8 @@ The built-in **Browser: Open Integrated Browser** command is another entry
 point. These configurations use current VS Code's `editor-browser` debugger
 and `openIntegratedBrowser` action.
 
-The Playwright extension adds a Testing sidebar with the mobile, tablet, and
-desktop projects. Enable **Show Browser** there to watch checks execute, or use
+The Playwright extension adds a Testing sidebar with the mobile, tablet,
+desktop, and iPhone projects. Enable **Show Browser** there to watch checks execute, or use
 the trace viewer to inspect a failed check.
 
 ## Ask an agent
@@ -109,6 +110,7 @@ These are inspection artifacts rather than automatic pixel-comparison baselines.
 ```sh
 npm run test:e2e
 npm run test:e2e -- --project=mobile
+npm run test:e2e -- --project=iphone e2e/workout-viewport.spec.ts
 npm run test:e2e:headed
 npm run test:e2e:ui
 npm run test:e2e:report
@@ -132,6 +134,12 @@ checks tab labels and tap targets, opens its actual image and batch/nutrition
 details, and verifies focus returns when the dialog closes. Each viewport
 attaches screenshots to the HTML report. Failures retain a screenshot, video,
 and trace.
+
+Workout viewport checks seed workouts in fresh browser contexts, then exercise
+rest dialogs, minimized timers, scrolling, keyboard-sized visible viewports,
+rotation, resume events, and superset round transitions. They simulate viewport
+geometry and lifecycle events; physical iPhone home-screen QA is still needed
+for WebKit compositor behavior. See `docs/WORKOUT_VIEWPORT_QA.md`.
 
 ## Working conventions
 

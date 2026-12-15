@@ -1,5 +1,6 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { ViewportAnchor } from "./ViewportAnchor";
 
 /**
  * Sticky bottom action bar for thumb-reachable primary actions on mobile.
@@ -8,14 +9,13 @@ import { cn } from "@/lib/utils";
 export function BottomActionBar({
   children,
   className,
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
+  ...props
+}: React.ComponentProps<"div">) {
   return (
-    <div
+    <ViewportAnchor
+      {...props}
       className={cn(
-        "fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur",
+        "z-40 border-t border-border bg-background/95 backdrop-blur",
         "pb-[env(safe-area-inset-bottom)]",
         className
       )}
@@ -23,6 +23,6 @@ export function BottomActionBar({
       <div className="mx-auto flex w-full max-w-xl items-center gap-3 px-4 py-3">
         {children}
       </div>
-    </div>
+    </ViewportAnchor>
   );
 }

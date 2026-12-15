@@ -25,6 +25,7 @@ export default defineConfig({
     { name: "mobile", use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } } },
     { name: "tablet", use: { browserName: "chromium", viewport: { width: 768, height: 1024 }, hasTouch: true } },
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
+    { name: "iphone", use: { ...devices["iPhone 13"] } },
   ],
   // A custom URL always targets an already running server. Otherwise reuse the
   // normal development server; do not build into its live .next directory.

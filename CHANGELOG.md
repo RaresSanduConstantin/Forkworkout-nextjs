@@ -16,6 +16,8 @@ using `Added`, `Changed`, `Fixed`, `Removed`, and `Security` where appropriate.
 - Added permanent Playwright browser tools for design reviews, responsive
   screenshots, and browser checks, with VS Code preview/debug configurations,
   an isolated agent browser, and a reusable guide for future design work.
+- Added iPhone WebKit browser coverage and workout regressions for visible-screen
+  positioning, app resume, rest deadlines, focus, and superset scrolling.
 - Added a Suggested Recipes nutrition tab with all 237 recipes and original
   photos from the supplied Romanian recipe book and meal plan, 35 overlapping
   recipes merged with references to both sources, English/Romanian
@@ -141,6 +143,10 @@ using `Added`, `Changed`, `Fixed`, `Removed`, and `Security` where appropriate.
 
 ### Fixed
 
+- Kept live-workout finish controls and rest timers aligned with the visible
+  screen after iPhone keyboard, scrolling, rotation, and home-screen app resume
+  transitions. Rest dialogs no longer scroll the workout or reopen its keyboard,
+  and expired rest timers clear immediately when returning to the app.
 - Added a Done button beside Add Food search and a keyboard Done/Enter action
   so the phone keyboard can be dismissed without selecting a food, triggering
   another action, or losing the current search.

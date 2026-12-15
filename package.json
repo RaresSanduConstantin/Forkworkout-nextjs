@@ -14,7 +14,7 @@
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:report": "playwright show-report",
-    "browser:install": "playwright install chromium",
+    "browser:install": "playwright install chromium webkit",
     "browser:open": "node scripts/browser.mjs open",
     "browser:screenshot": "node scripts/browser.mjs screenshot",
     "browser:mcp": "node scripts/playwright-mcp.mjs",
