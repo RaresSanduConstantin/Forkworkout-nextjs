@@ -13,6 +13,13 @@ using `Added`, `Changed`, `Fixed`, `Removed`, and `Security` where appropriate.
 
 ### Added
 
+- Bundled optimized exercise demonstration images locally, with source and
+  license metadata, shared copies of repeated images, and offline access.
+- Expanded Suggested Recipes with 360 additional unique recipes and original
+  photos from the fasting, international, and traditional PDF books. The
+  combined collection has 597 recipes; repeated recipes retain both source
+  references, while different same-title variants have clarifying labels.
+
 - Added permanent Playwright browser tools for design reviews, responsive
   screenshots, and browser checks, with VS Code preview/debug configurations,
   an isolated agent browser, and a reusable guide for future design work.
@@ -143,6 +150,17 @@ using `Added`, `Changed`, `Fixed`, `Removed`, and `Security` where appropriate.
 
 ### Fixed
 
+- Customized library exercises keep their original demonstration images after
+  renaming. Demonstrations show the full image and a readable fallback when an
+  image cannot load.
+- Recipe imports now handle the newer books' wrapped ingredient bullets,
+  ingredient sections, alternative fillings, serving units, and nutrition
+  ranges. Source omissions are flagged, and a single recipe time is no longer
+  presented as a verified total including chilling or resting.
+- Improved ingredient matching for plant milks, nut butter, chickpea flour,
+  legume pasta, egg yolks, and mussels, and stopped treating excluded oil or
+  seeds as required ingredients. Recipe-name matches rank ahead of matches
+  found only in ingredient descriptions.
 - Kept live-workout finish controls and rest timers aligned with the visible
   screen after iPhone keyboard, scrolling, rotation, and home-screen app resume
   transitions. Rest dialogs no longer scroll the workout or reopen its keyboard,

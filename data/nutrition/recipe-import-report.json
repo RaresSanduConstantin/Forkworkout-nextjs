@@ -1,0 +1,994 @@
+{
+  "sourceRecipeCounts": {
+    "recipe-book": 237,
+    "meal-plan": 35,
+    "fasting": 142,
+    "international": 120,
+    "traditional": 100
+  },
+  "sourceRecordCount": 634,
+  "uniqueRecipeCount": 597,
+  "mergedDuplicateCount": 37,
+  "mergedRecipes": [
+    {
+      "id": "meal-plan-1",
+      "title": "Omletă cu ciuperci, spanac și parmezan",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            47,
+            48
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            39,
+            40
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-2",
+      "title": "Shakshuka cu ardei și feta",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            49,
+            50
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            45,
+            46
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-7",
+      "title": "Mic dejun românesc cu brânză de vaci, ou și legume",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            59,
+            60
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            41,
+            42
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-8",
+      "title": "Lipie integrală rulată cu ouă, curcan și spanac",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            61,
+            62
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            43,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-11",
+      "title": "Overnight oats proteic cu zmeură și chia",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            67,
+            68
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            37,
+            38
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-13",
+      "title": "Bol cu skyr, fructe de pădure, nuci și in",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            71,
+            72
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            35,
+            36
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-14",
+      "title": "Clătite proteice cu ovăz, brânză de vaci și afine",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            73,
+            74
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            47,
+            48
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-27",
+      "title": "Salată grecească proteică cu pui la grătar și năut",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            100,
+            101
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            51,
+            52
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-42",
+      "title": "Supă de linte roșie cu ghimbir și pui",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            131,
+            132
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            53,
+            54
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-48",
+      "title": "Borș de legume cu sfeclă roșie și pui",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            143,
+            144
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            63,
+            64
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-52",
+      "title": "Fajitas de pui la tavă cu fasole neagră și avocado",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            152,
+            153
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            57,
+            58
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-64",
+      "title": "Chiftele de pui cu dovlecel la air fryer, cu piure de conopidă",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            176,
+            177
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            75,
+            76
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-67",
+      "title": "Somon cu crustă de muștar și ierburi, cu broccoli și fasole verde",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            183,
+            184
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            61,
+            62
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-72",
+      "title": "Creveți cu usturoi și dovlecel spiralat",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            193,
+            194
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            65,
+            66
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-74",
+      "title": "Doradă în plic cu roșii, măsline și fasole verde",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            197,
+            198
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            69,
+            70
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-96",
+      "title": "Pui grecesc cu lămâie, oregano, cartofi și măsline",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            243,
+            244
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            49,
+            50
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-123",
+      "title": "Paste integrale bolognese cu curcan și dovlecel",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            299,
+            300
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            55,
+            56
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-133",
+      "title": "Cottage cu crudități și semințe de dovleac",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            320,
+            321
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            81,
+            82
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-134",
+      "title": "Hummus de casă cu crudități și ou fiert",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            322,
+            323
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            87,
+            88
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-135",
+      "title": "Rulouri de curcan cu cremă de brânză și castravete",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            324,
+            325
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            83,
+            84
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-136",
+      "title": "Iaurt grecesc cu nuci, zmeură și scorțișoară",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            326,
+            327
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            77,
+            78
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-137",
+      "title": "Edamame cu susan, lime și chili",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            328,
+            329
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            85,
+            86
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-140",
+      "title": "Pate de ton cu iaurt pe felii de castravete",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            334,
+            335
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            79,
+            80
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-144",
+      "title": "Felii de măr cu cottage, unt de arahide și scorțișoară",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            342,
+            343
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            89,
+            90
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-146",
+      "title": "Mousse de ciocolată din brânză de vaci și cacao",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            348,
+            349
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            91,
+            92
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-153",
+      "title": "Cheesecake la cuptor cu vanilie și zmeură",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            362,
+            363
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            97,
+            98
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-155",
+      "title": "Panna cotta de iaurt cu sos cald de fructe de pădure",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            366,
+            367
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            93,
+            94
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-162",
+      "title": "Batoane de ovăz cu unt de arahide și ciocolată",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            380,
+            381
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            99,
+            100
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-180",
+      "title": "Chec ca un cozonac, cu umplutură de nucă și cacao",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            416,
+            417
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            103,
+            104
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-201",
+      "title": "Pui la air fryer cu ierburi de Provence și fasole verde",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            460,
+            461
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            67,
+            68
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-207",
+      "title": "Pui în stil andaluz, cu năut, roșii și ardei copt",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            472,
+            473
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            59,
+            60
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-214",
+      "title": "Güveç de vită cu legume, la cuptor",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            486,
+            487
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            73,
+            74
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-223",
+      "title": "Ciuperci portobello umplute cu spanac și brânză",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            504,
+            505
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            71,
+            72
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-232",
+      "title": "Prăjitură cu brânză de vaci și zmeură, la tavă",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            522,
+            523
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            101,
+            102
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meal-plan-234",
+      "title": "Cremă de fistic cu ricotta și zmeură, la pahar",
+      "sourceReferences": [
+        {
+          "sourceId": "recipe-book",
+          "title": "237 de rețete pentru rezistența la insulină",
+          "pages": [
+            526,
+            527
+          ]
+        },
+        {
+          "sourceId": "meal-plan",
+          "title": "Plan alimentar pe 30 de zile",
+          "pages": [
+            95,
+            96
+          ]
+        }
+      ]
+    },
+    {
+      "id": "international-27",
+      "title": "DROB DE MIEL TRADIȚIONAL",
+      "sourceReferences": [
+        {
+          "sourceId": "international",
+          "title": "120 de rețete internaționale",
+          "pages": [
+            79
+          ]
+        },
+        {
+          "sourceId": "traditional",
+          "title": "100 de rețete tradiționale",
+          "pages": [
+            251
+          ]
+        }
+      ]
+    },
+    {
+      "id": "international-32",
+      "title": "TOCANĂ DE LEGUME CU OREZ",
+      "sourceReferences": [
+        {
+          "sourceId": "international",
+          "title": "120 de rețete internaționale",
+          "pages": [
+            84
+          ]
+        },
+        {
+          "sourceId": "traditional",
+          "title": "100 de rețete tradiționale",
+          "pages": [
+            213
+          ]
+        }
+      ]
+    }
+  ],
+  "retainedSameTitleVariants": [
+    [
+      {
+        "id": "meal-plan-12",
+        "title": "Budincă de chia cu cacao și căpșuni",
+        "variantLabel": "Cu lapte de migdale și zer",
+        "sourceReferences": [
+          {
+            "sourceId": "recipe-book",
+            "title": "237 de rețete pentru rezistența la insulină",
+            "pages": [
+              69,
+              70
+            ]
+          }
+        ]
+      },
+      {
+        "id": "international-105",
+        "title": "BUDINCĂ DE CHIA CU CACAO ȘI CĂPȘUNI",
+        "variantLabel": "Cu iaurt, fără zer",
+        "sourceReferences": [
+          {
+            "sourceId": "international",
+            "title": "120 de rețete internaționale",
+            "pages": [
+              159
+            ]
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "id": "fasting-32",
+        "title": "SALATĂ CU FASOLE ȘI PÂINE PRĂJITĂ",
+        "variantLabel": "Cu avocado",
+        "sourceReferences": [
+          {
+            "sourceId": "fasting",
+            "title": "142 de rețete de post",
+            "pages": [
+              120
+            ]
+          }
+        ]
+      },
+      {
+        "id": "traditional-6",
+        "title": "SALATĂ CU FASOLE ȘI PÂINE PRĂJITĂ",
+        "variantLabel": "Cu oregano",
+        "sourceReferences": [
+          {
+            "sourceId": "traditional",
+            "title": "100 de rețete tradiționale",
+            "pages": [
+              161
+            ]
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "id": "international-2",
+        "title": "SALATĂ DE VINETE",
+        "variantLabel": "Cu iaurt",
+        "sourceReferences": [
+          {
+            "sourceId": "international",
+            "title": "120 de rețete internaționale",
+            "pages": [
+              53
+            ]
+          }
+        ]
+      },
+      {
+        "id": "traditional-55",
+        "title": "SALATĂ DE VINETE",
+        "variantLabel": "Fără iaurt",
+        "sourceReferences": [
+          {
+            "sourceId": "traditional",
+            "title": "100 de rețete tradiționale",
+            "pages": [
+              214
+            ]
+          }
+        ]
+      }
+    ]
+  ],
+  "sourceNotes": [
+    {
+      "id": "fasting-130",
+      "sourceReferences": [
+        {
+          "sourceId": "fasting",
+          "title": "142 de rețete de post",
+          "pages": [
+            225
+          ]
+        }
+      ],
+      "notes": [
+        "PDF-ul indică «2 porții» în antet și «1 PORȚII» lângă ingrediente; numărul de porții nu este clar."
+      ]
+    },
+    {
+      "id": "fasting-137",
+      "sourceReferences": [
+        {
+          "sourceId": "fasting",
+          "title": "142 de rețete de post",
+          "pages": [
+            232
+          ]
+        }
+      ],
+      "notes": [
+        "PDF-ul indică «6 felii» în antet și «10 FELII» lângă ingrediente; numărul de porții nu este clar."
+      ]
+    },
+    {
+      "id": "fasting-60",
+      "sourceReferences": [
+        {
+          "sourceId": "fasting",
+          "title": "142 de rețete de post",
+          "pages": [
+            150
+          ]
+        }
+      ],
+      "notes": [
+        "Instrucțiunile menționează morcovi, dar lista din PDF conține vinete și dovlecel, fără morcovi."
+      ]
+    },
+    {
+      "id": "international-7",
+      "sourceReferences": [
+        {
+          "sourceId": "international",
+          "title": "120 de rețete internaționale",
+          "pages": [
+            58
+          ]
+        }
+      ],
+      "notes": [
+        "Instrucțiunile folosesc ouă, dar lista din PDF nu precizează numărul de ouă."
+      ]
+    },
+    {
+      "id": "traditional-33",
+      "sourceReferences": [
+        {
+          "sourceId": "traditional",
+          "title": "100 de rețete tradiționale",
+          "pages": [
+            190
+          ]
+        }
+      ],
+      "notes": [
+        "Instrucțiunile menționează legume care nu apar în lista de ingrediente din PDF."
+      ]
+    }
+  ]
+}

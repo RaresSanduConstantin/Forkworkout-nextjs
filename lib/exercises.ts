@@ -8,6 +8,8 @@ import { getCustomExercises } from "@/lib/storage/custom-exercises";
 import { exerciseIdFromName } from "@/lib/exercise-id";
 import type { MovementPattern } from "@/lib/smart-workout/movement-patterns";
 
+export type ExerciseImage = { src: string; width: number; height: number };
+
 export type LibraryExercise = {
   id?: string;
   name: string;
@@ -19,6 +21,8 @@ export type LibraryExercise = {
   secondaryMuscles: string[];
   instructions: string[];
   category: string;
+  /** Bundled, precached demonstrations; never persisted in custom exercise records. */
+  images?: ExerciseImage[];
   // Present only on user-added exercises.
   custom?: boolean;
   movementPattern?: MovementPattern;
@@ -39,6 +43,7 @@ function withCustom(bundled: LibraryExercise[]): LibraryExercise[] {
   const custom = getCustomExercises();
   if (custom.length === 0) return bundled;
   const customNames = new Set(custom.map((c) => c.name.toLowerCase()));
+  const bundledByName = new Map(bundled.map((exercise) => [exercise.name.toLowerCase(), exercise]));
   const customAsLibrary: LibraryExercise[] = custom.map((c) => ({
     id: c.id,
     name: c.name,
@@ -54,6 +59,7 @@ function withCustom(bundled: LibraryExercise[]): LibraryExercise[] {
     defaultUnit: c.defaultUnit,
     videoUrl: c.videoUrl,
     sourceName: c.sourceName,
+    images: c.sourceName ? bundledByName.get(c.sourceName.toLowerCase())?.images : undefined,
   }));
   return [...bundled.filter((e) => !customNames.has(e.name.toLowerCase())), ...customAsLibrary];
 }

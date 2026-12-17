@@ -72,6 +72,22 @@ describe("custom exercise storage", () => {
 });
 
 describe("bundled exercise overrides", () => {
+  it("inherits local images by source name after a rename without persisting asset metadata", async () => {
+    vi.resetModules();
+    const images = [{ src: "/images/exercises/example.webp", width: 640, height: 427 }];
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ json: async () => ({ exercises: [{
+      name: "Bench Press", force: "push", level: "beginner", mechanic: "compound", equipment: "barbell",
+      primaryMuscles: ["chest"], secondaryMuscles: [], instructions: ["Press up."], category: "strength", images,
+    }] }) }));
+    addCustomExercise({ name: "My renamed press", sourceName: "bench press", defaultUnit: "kg" });
+    addCustomExercise({ name: "My own movement", defaultUnit: "kg" });
+    const { loadExerciseLibrary } = await import("@/lib/exercises");
+    const library = await loadExerciseLibrary();
+    expect(library.find((exercise) => exercise.name === "My renamed press")?.images).toEqual(images);
+    expect(library.find((exercise) => exercise.name === "My own movement")?.images).toBeUndefined();
+    expect(localStorage.getItem(STORAGE_KEYS.customExercises)).not.toContain("images");
+  });
+
   it("uses the local version until it is reset", async () => {
     vi.resetModules();
     vi.stubGlobal(

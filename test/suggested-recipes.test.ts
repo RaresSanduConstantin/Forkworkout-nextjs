@@ -1,6 +1,8 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import catalog from "@/data/nutrition/suggested-recipes.json";
+import importReport from "@/data/nutrition/recipe-import-report.json";
 
 import {
   availablePantryIngredients,
@@ -20,16 +22,19 @@ const filters: SuggestedRecipeFilters = {
   query: "", difficulty: "all", meal: "all", pantryIds: [], includeBasics: false,
   availability: "all", sort: "match",
 };
-const recipe = (number: number) => SUGGESTED_RECIPES.find((entry) => entry.sourceRecipeNumber === number)!;
+const recipe = (number: number) => SUGGESTED_RECIPES.find((entry) => entry.id === `meal-plan-${number}`)!;
+const sourceRecipe = (sourceId: string, page: number) => SUGGESTED_RECIPES.find((entry) => entry.sourceReferences.some((source) => source.sourceId === sourceId && source.pages[0] === page))!;
 const search = (overrides: Partial<SuggestedRecipeFilters>) => findSuggestedRecipes({ ...filters, ...overrides });
 
 describe("meal-plan recipe extraction", () => {
-  it("includes all 237 unique recipes, 35 merged duplicates, valid page references, and extracted photographs", () => {
-    expect(SUGGESTED_RECIPES).toHaveLength(237);
-    expect(new Set(SUGGESTED_RECIPES.map((entry) => entry.id)).size).toBe(237);
-    expect(SUGGESTED_RECIPES.map((entry) => entry.sourceRecipeNumber)).toEqual(Array.from({ length: 237 }, (_, index) => index + 1));
-    expect(RECIPE_DUPLICATE_COUNT).toBe(35);
-    expect(RECIPE_SOURCES).toHaveLength(2);
+  it("includes 597 unique recipes from five sources, merges 37 duplicates, and retains all source pages and photographs", () => {
+    expect(SUGGESTED_RECIPES).toHaveLength(597);
+    expect(new Set(SUGGESTED_RECIPES.map((entry) => entry.id)).size).toBe(597);
+    expect(SUGGESTED_RECIPES.filter((entry) => entry.id.startsWith("meal-plan-")).map((entry) => entry.sourceRecipeNumber)).toEqual(Array.from({ length: 237 }, (_, index) => index + 1));
+    expect(RECIPE_DUPLICATE_COUNT).toBe(37);
+    expect(RECIPE_SOURCES).toHaveLength(5);
+    expect(importReport.sourceRecipeCounts).toEqual({ "recipe-book": 237, "meal-plan": 35, fasting: 142, international: 120, traditional: 100 });
+    expect(importReport.sourceRecordCount).toBe(634);
     expect(recipe(77).sourceReferences[0].pages).toEqual([203, 204]);
     expect(recipe(177).sourceReferences[0].pages).toEqual([410, 411]);
     expect(recipe(96).sourceReferences).toHaveLength(2);
@@ -37,23 +42,71 @@ describe("meal-plan recipe extraction", () => {
     const ids = new Set(PANTRY_INGREDIENTS.map((ingredient) => ingredient.id));
     expect(ids.size).toBe(PANTRY_INGREDIENTS.length);
     for (const entry of SUGGESTED_RECIPES) {
-      expect(entry.sourceReferences.every((source) => source.pages.length === 2 && source.pages[0] + 1 === source.pages[1])).toBe(true);
-      expect(entry.title.length).toBeGreaterThan(10);
+      expect(entry.sourceReferences.every((source) => source.pages.length === 1 || (source.pages.length === 2 && source.pages[0] + 1 === source.pages[1]))).toBe(true);
+      expect(entry.title.length).toBeGreaterThan(4);
       expect(entry.description.length).toBeGreaterThan(20);
-      expect(entry.instructions.length).toBeGreaterThanOrEqual(4);
+      expect(entry.instructions.length).toBeGreaterThanOrEqual(1);
       expect(entry.instructions.every((step) => step.length > 5 && !/SFATUL|VALORI PE PORȚIE/.test(step))).toBe(true);
-      expect(entry.ingredients.length).toBeGreaterThanOrEqual(5);
+      expect(entry.ingredients.length).toBeGreaterThanOrEqual(1);
       for (const ingredient of entry.ingredients) {
         expect(ingredient.alternatives.length).toBeGreaterThan(0);
         expect(ingredient.alternatives.every((option) => option.length > 0 && option.every((id) => ids.has(id)))).toBe(true);
       }
-      expect(entry.image).toMatch(/^\/images\/recipes\/meal-plan-\d+\.webp$/);
+      expect(entry.image).toMatch(/^\/images\/recipes\/(?:meal-plan|fasting|international|traditional)-\d+\.webp$/);
       expect(existsSync(resolve("public", entry.image.slice(1)))).toBe(true);
       expect(entry.totalMinutes).toBeGreaterThanOrEqual(entry.activeMinutes);
-      expect(entry.servings).toBeGreaterThan(0);
+      if (entry.servings !== null) expect(entry.servings).toBeGreaterThan(0);
+      else expect(entry.yieldLabel).toBeTruthy();
       expect(Object.values(entry.nutrientsPerServing).every((value) => Number.isFinite(value) && value >= 0)).toBe(true);
     }
     expect(SUGGESTED_RECIPES.filter((entry) => entry.sourceReferences.some((source) => source.sourceId === "meal-plan"))).toHaveLength(35);
+    for (const [sourceId, count] of Object.entries(importReport.sourceRecipeCounts)) {
+      const references = SUGGESTED_RECIPES.flatMap((entry) => entry.sourceReferences).filter((source) => source.sourceId === sourceId);
+      expect(references).toHaveLength(count);
+      expect(new Set(references.map((source) => source.pages.join(","))).size).toBe(count);
+    }
+  });
+
+  it("merges reviewed repeats while retaining different same-title recipes and the differing source text", () => {
+    expect(sourceRecipe("international", 79).id).toBe(sourceRecipe("traditional", 251).id);
+    expect(sourceRecipe("international", 84).id).toBe(sourceRecipe("traditional", 213).id);
+    expect(sourceRecipe("international", 53).id).not.toBe(sourceRecipe("traditional", 214).id);
+    expect(sourceRecipe("fasting", 120).id).not.toBe(sourceRecipe("traditional", 161).id);
+    expect(sourceRecipe("international", 159).id).not.toBe(recipe(12).id);
+    expect(sourceRecipe("traditional", 214).variantLabel).toBe("Fără iaurt");
+    expect(sourceRecipe("international", 53).variantLabel).toBe("Cu iaurt");
+    expect(importReport.retainedSameTitleVariants).toHaveLength(3);
+    expect(catalog.sourceDifferences.find((difference) => difference.recipeId === sourceRecipe("traditional", 251).id)?.sourceValues.ingredients).toHaveLength(2);
+  });
+
+  it("preserves wrapped quantities, ingredient sections, source timing, serving units, and nutrient ranges", () => {
+    const wraps = sourceRecipe("international", 63);
+    expect(wraps.ingredients.some((ingredient) => ingredient.text === "45 ml maioneză light")).toBe(true);
+    expect(wraps.nutrientsPerServing.caloriesKcal).toBe(230);
+    expect(sourceRecipe("international", 95).nutrientLabels?.fibreG).toBe("~1–2 g");
+    expect(sourceRecipe("fasting", 86)).toMatchObject({ activeMinutes: 10, timeBasis: "source-unspecified" });
+    expect(sourceRecipe("fasting", 86).instructions.join(" ")).toContain("minimum 4 ore");
+    expect(sourceRecipe("fasting", 178)).toMatchObject({ servings: null, yieldLabel: "1 PÂINE", servingLabel: "(felie)" });
+    expect(sourceRecipe("fasting", 180)).toMatchObject({ servings: 8, yieldLabel: "8 CHIFLE" });
+    expect(sourceRecipe("traditional", 180)).toMatchObject({ servings: 4, yieldLabel: "12 MICI", servingLabel: "(3 mici)" });
+    expect(sourceRecipe("fasting", 232).sourceNotes?.join(" ")).toContain("6 felii");
+    expect(sourceRecipe("traditional", 255).instructions.some((step) => step.startsWith("Umplutură:"))).toBe(true);
+  });
+
+  it("keeps plant milks distinct from dairy and treats a complete alternative filling as one choice", () => {
+    const milk = sourceRecipe("fasting", 86).ingredients.find((ingredient) => ingredient.text.includes("200ml"))!;
+    expect(milk.alternatives).toEqual([["almond-milk"], ["oat-milk"]]);
+    expect(milk.alternatives.flat()).not.toContain("milk");
+    expect(sourceRecipe("traditional", 156).ingredients.find((ingredient) => ingredient.text.includes("albuș"))?.alternatives).toEqual([["egg-whites"]]);
+    expect(sourceRecipe("fasting", 102).ingredients.find((ingredient) => ingredient.text === "2 linguri ulei")?.alternatives).toEqual([["cooking-oil"]]);
+    const filling = sourceRecipe("international", 58).ingredients[0];
+    expect(filling.text).toContain("VARIANTĂ 1: UMPLUTURĂ CU TON ȘI IAURT");
+    expect(filling.alternatives.some((option) => option.includes("tuna") && !option.includes("chickpeas"))).toBe(true);
+    expect(filling.alternatives.some((option) => option.includes("chickpeas") && !option.includes("tuna"))).toBe(true);
+    // The source omits the eggs' quantity, so even a full pantry cannot
+    // establish that this recipe is ready to cook.
+    expect(matchRecipeIngredients(sourceRecipe("international", 58), new Set(PANTRY_INGREDIENTS.map((ingredient) => ingredient.id))).canCook).toBe(false);
+    expect(sourceRecipe("international", 58).sourceNotes?.join(" ")).toContain("numărul de ouă");
   });
 
   it("preserves batch quantities and per-serving nutrition without treating chilling as active work", () => {
@@ -73,7 +126,7 @@ describe("suggested recipe search and filters", () => {
     expect(search({ query: "chicken lemon" }).map(({ recipe }) => recipe.id)).toEqual(search({ query: "pui lămâie" }).map(({ recipe }) => recipe.id));
     expect(search({ query: "somon" }).map(({ recipe }) => recipe.sourceRecipeNumber)).toContain(67);
     expect(search({ query: "not-an-ingredient-12345" })).toHaveLength(0);
-    expect(search({ query: "   " })).toHaveLength(237);
+    expect(search({ query: "   " })).toHaveLength(597);
     expect(searchPantryIngredients("oua", []).map((ingredient) => ingredient.id)).toContain("eggs");
     expect(searchPantryIngredients("chicken", ["chicken"]).map((ingredient) => ingredient.id)).not.toContain("chicken");
     expect(searchPantryIngredients("faina migdale", []).map((ingredient) => ingredient.id)).toEqual(["almond-flour"]);

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { Dumbbell, ExternalLink, ListChecks, PlayCircle, Save, Target } from "lucide-react";
+import { Dumbbell, ExternalLink, ImageOff, ListChecks, PlayCircle, Save, Target } from "lucide-react";
 
 import {
   Dialog,
@@ -30,6 +30,7 @@ import {
 import {
   loadExerciseLibrary,
   getCachedLibrary,
+  type ExerciseImage,
   type LibraryExercise,
 } from "@/lib/exercises";
 import {
@@ -42,16 +43,25 @@ import { upsertCustomExercise } from "@/lib/storage/custom-exercises";
 import { isBodyweightExercise } from "@/lib/smart-workout/exercise-eligibility";
 import { toast } from "sonner";
 
-const formatNameForUrl = (name: string) =>
-  name.replace(/[\/\s]+/g, "_").replace(/^_+|_+$/g, "");
-
-const getImageUrls = (name: string) => {
-  const formatted = formatNameForUrl(name);
-  return [
-    `https://raw.githubusercontent.com/wrkout/exercises.json/master/exercises/${formatted}/images/0.jpg`,
-    `https://raw.githubusercontent.com/wrkout/exercises.json/master/exercises/${formatted}/images/1.jpg`,
-  ];
-};
+function DemonstrationImage({ image, exerciseName, index }: { image: ExerciseImage; exerciseName: string; index: number }) {
+  const [failed, setFailed] = React.useState(false);
+  return (
+    <AspectRatio ratio={image.width / image.height} className="overflow-hidden rounded-lg bg-white">
+      {failed ? <div role="status" className="flex h-full flex-col items-center justify-center gap-2 bg-muted p-4 text-center text-sm text-muted-foreground">
+        <ImageOff className="size-6" aria-hidden="true" />
+        <p>Demonstration image unavailable. You can still follow the instructions below.</p>
+      </div> : <Image
+        unoptimized
+        src={image.src}
+        alt={`${exerciseName} demonstration ${index + 1}`}
+        fill
+        sizes="(min-width: 640px) 462px, calc(100vw - 80px)"
+        className="object-contain"
+        onError={() => setFailed(true)}
+      />}
+    </AspectRatio>
+  );
+}
 
 /**
  * "How to do it" dialog for an exercise: images, level/equipment, muscles, and
@@ -168,29 +178,21 @@ export function ExerciseInfoDialog({
           <TabsContent value="how-to" className="min-h-0 overflow-y-auto p-6">
             {details ? (
               <div className="space-y-5">
-              {(!details.custom || details.sourceName) && (
-                <Carousel className="w-full">
+              {details.images?.length ? (
+                <Carousel key={details.sourceName ?? details.name} className="w-full" aria-label="Exercise demonstration images">
                   <CarouselContent>
-                    {getImageUrls(exerciseName).map((imageUrl, index) => (
-                      <CarouselItem key={index}>
-                        <AspectRatio ratio={4 / 3} className="overflow-hidden rounded-lg bg-muted">
-                          <Image
-                            src={imageUrl}
-                            alt={`${exerciseName} demonstration ${index + 1}`}
-                            fill
-                            className="object-cover"
-                            onError={(e) => {
-                              (e.target as HTMLImageElement).style.visibility = "hidden";
-                            }}
-                          />
-                        </AspectRatio>
+                    {details.images.map((image, index) => (
+                      <CarouselItem key={image.src} aria-label={`Demonstration ${index + 1} of ${details.images!.length}`}>
+                        <DemonstrationImage image={image} exerciseName={exerciseName} index={index} />
                       </CarouselItem>
                     ))}
                   </CarouselContent>
-                  <CarouselPrevious className="left-2" />
-                  <CarouselNext className="right-2" />
+                  {details.images.length > 1 && <>
+                    <CarouselPrevious className="left-2 size-11" />
+                    <CarouselNext className="right-2 size-11" />
+                  </>}
                 </Carousel>
-              )}
+              ) : <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">No demonstration images are available for this exercise.</p>}
 
               <div className="flex flex-wrap gap-2">
                 <Badge variant="secondary" className="capitalize">{details.level}</Badge>

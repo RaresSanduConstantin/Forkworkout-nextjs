@@ -15,6 +15,7 @@ export type PantryIngredient = {
 
 export type SuggestedRecipeIngredient = {
   text: string;
+  group?: string;
   /** One complete option must be available; alternatives are source substitutions. */
   alternatives: string[][];
   optional?: boolean;
@@ -31,12 +32,21 @@ export type SuggestedRecipe = {
   mealOptions: RecipeMeal[];
   activeMinutes: number;
   totalMinutes: number;
-  servings: number;
+  servings: number | null;
   difficulty: RecipeDifficulty;
   image: string;
   ingredients: SuggestedRecipeIngredient[];
   instructions: string[];
   tip: string;
+  variantLabel?: string;
+  /** Newer books give one time without separating active work from waiting. */
+  timeBasis?: "source-unspecified";
+  servingLabel?: string;
+  yieldLabel?: string;
+  saturatedFatPerServingG?: number;
+  sourceDietaryNotes?: string;
+  sourceNotes?: string[];
+  nutrientLabels?: Partial<Record<keyof NutritionNutrients, string>>;
   nutrientsPerServing: NutritionNutrients;
 };
 
@@ -86,18 +96,21 @@ export function matchRecipeIngredients(recipe: SuggestedRecipe, available: Set<s
   }
   const missingIds = [...requiredIds].filter((id) => !available.has(id));
   const matchedCount = requiredIds.size - missingIds.length;
+  const sourceIncomplete = Boolean(recipe.sourceNotes?.length);
   return {
     missingIds,
     matchedCount,
     requiredCount: requiredIds.size,
     coverage: requiredIds.size ? matchedCount / requiredIds.size : 0,
-    canCook: requiredIds.size > 0 && missingIds.length === 0,
+    sourceIncomplete,
+    canCook: requiredIds.size > 0 && missingIds.length === 0 && !sourceIncomplete,
   };
 }
 
 const searchText = new Map(SUGGESTED_RECIPES.map((recipe) => [recipe.id, normalizeFoodSearchText([
   recipe.title,
   recipe.description,
+  recipe.variantLabel ?? "",
   RECIPE_MEALS[recipe.meal],
   ...recipe.ingredients.flatMap((ingredient) => [
     ingredient.text,
@@ -107,6 +120,14 @@ const searchText = new Map(SUGGESTED_RECIPES.map((recipe) => [recipe.id, normali
     }),
   ]),
 ].join(" "))]));
+
+const titleSearchText = new Map(SUGGESTED_RECIPES.map((recipe) => {
+  const title = normalizeFoodSearchText(`${recipe.title} ${recipe.variantLabel ?? ""}`);
+  const aliases = PANTRY_INGREDIENTS.filter((ingredient) => [ingredient.name, ...ingredient.aliases].some((alias) =>
+    ` ${title} `.includes(` ${normalizeFoodSearchText(alias)} `)))
+    .flatMap((ingredient) => [ingredient.name, ...ingredient.aliases]);
+  return [recipe.id, `${title} ${normalizeFoodSearchText(aliases.join(" "))}`];
+}));
 
 export type SuggestedRecipeFilters = {
   query: string;
@@ -130,13 +151,18 @@ export function findSuggestedRecipes(filters: SuggestedRecipeFilters, recipes = 
     })
     .map((recipe) => ({ recipe, match: matchRecipeIngredients(recipe, available) }))
     .filter(({ match }) => filters.availability === "all" ||
-      (filters.availability === "ready" ? match.canCook : match.missingIds.length <= 2))
+      (filters.availability === "ready" ? match.canCook : !match.sourceIncomplete && match.missingIds.length <= 2))
     .sort((a, b) => {
       if (filters.sort === "match" && available.size) {
         const coverage = b.match.coverage - a.match.coverage;
         if (coverage) return coverage;
         const missing = a.match.missingIds.length - b.match.missingIds.length;
         if (missing) return missing;
+      }
+      if (filters.sort === "match" && terms.length) {
+        const titleScore = (recipe: SuggestedRecipe) => terms.filter((term) => titleSearchText.get(recipe.id)?.includes(term)).length;
+        const relevance = titleScore(b.recipe) - titleScore(a.recipe);
+        if (relevance) return relevance;
       }
       if (filters.sort !== "time") {
         const difficulty = difficultyRank[a.recipe.difficulty] - difficultyRank[b.recipe.difficulty];

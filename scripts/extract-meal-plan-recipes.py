@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Extract and deduplicate the supplied recipe PDFs. Requires PyMuPDF.
 
-Usage: python3 scripts/extract-meal-plan-recipes.py /path/to/book.pdf /path/to/plan.pdf
+Usage: python3 scripts/extract-meal-plan-recipes.py [all five PDF paths]
 The ingredient vocabulary is reviewed in data/nutrition/recipe-ingredients.json.
 """
 
@@ -16,6 +16,8 @@ from pathlib import Path
 
 import pymupdf
 
+from recipe_pdf_import import COOKBOOKS, REVIEWED_DUPLICATES, extract_cookbook, verify_reviewed_duplicate
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -28,10 +30,20 @@ def clean(text):
     return re.sub(r"\s+", " ", text).strip()
 
 
+def write_json(path, value):
+    text = json.dumps(value, ensure_ascii=False, indent=2) + "\n"
+    if path.exists() and path.read_text() == text:
+        return
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(text)
+    temporary.replace(path)
+
+
 def ingredient_keys(text, vocabulary):
     """Most specific pattern wins; seasoning lines retain every ingredient."""
     normalized = normalize(text)
     normalized = normalized.replace("fara sare adaugata", " " * len("fara sare adaugata"))
+    normalized = re.sub(r"\bfara (?:adaos de )?(?:ulei|seminte)\b", lambda match: " " * len(match[0]), normalized)
     normalized = normalized.replace("verzi sau rosii", "verzi sau      ")
     candidates = []
     for ingredient in vocabulary:
@@ -43,7 +55,12 @@ def ingredient_keys(text, vocabulary):
     for start, end, key in candidates:
         if not any(start < other_end and end > other_start for other_start, other_end, _ in accepted):
             accepted.append((start, end, key))
-    return list(dict.fromkeys(key for _, _, key in sorted(accepted)))
+    keys = list(dict.fromkeys(key for _, _, key in sorted(accepted)))
+    if "eggs" in keys and "separat" in normalized:
+        keys = [key for key in keys if key not in ("egg-whites", "egg-yolks")]
+    if "turkey" in keys and "(sunca slaba)" in normalized:
+        keys = [key for key in keys if key != "ham"]
+    return keys
 
 
 def extract_instructions(page):
@@ -123,6 +140,7 @@ def extract_document(pdf_path, vocabulary, source, image_dir):
                 ("sumac", "lemon"),
                 ("halloumi", "telemea"),
                 ("ghee", "olive-oil"),
+                ("edamame-pasta", "soy-pasta"),
             }
             for first, second in sorted(substitutions):
                 if first in keys and second in keys and "sau" in text:
@@ -184,31 +202,66 @@ def extract_document(pdf_path, vocabulary, source, image_dir):
 
 
 def extract(pdf_paths):
+    source_order = ["237_retete_rezistenta_la_insulina.pdf", "Plan_alimentar_pe_30_de_zile_237_retete.pdf", *COOKBOOKS]
+    if len({path.name for path in pdf_paths}) != len(pdf_paths):
+        raise ValueError("Pass each source PDF only once")
+    pdf_paths = sorted(pdf_paths, key=lambda path: source_order.index(path.name) if path.name in source_order else len(source_order))
     vocabulary = json.loads((ROOT / "data/nutrition/recipe-ingredients.json").read_text())
     recipes_by_number = {}
     sources = []
     conflicts = []
+    raw_count = 0
+    imported_counts = {}
     temporary_images = tempfile.TemporaryDirectory(prefix="forkworkout-recipe-images-")
     image_dir = Path(temporary_images.name)
     for pdf_path in pdf_paths:
         is_plan = "Plan_alimentar" in pdf_path.name
-        source = {"id": "meal-plan" if is_plan else "recipe-book",
-                  "title": "Plan alimentar pe 30 de zile" if is_plan else "237 de rețete pentru rezistența la insulină",
+        cookbook = COOKBOOKS.get(pdf_path.name)
+        if not cookbook and pdf_path.name not in ("237_retete_rezistenta_la_insulina.pdf", "Plan_alimentar_pe_30_de_zile_237_retete.pdf"):
+            raise ValueError(f"Unsupported recipe PDF: {pdf_path.name}")
+        source = {"id": cookbook["id"] if cookbook else "meal-plan" if is_plan else "recipe-book",
+                  "title": cookbook["title"] if cookbook else "Plan alimentar pe 30 de zile" if is_plan else "237 de rețete pentru rezistența la insulină",
                   "author": "Bogdan Tîrziu", "filename": pdf_path.name,
                   "sha256": hashlib.sha256(pdf_path.read_bytes()).hexdigest()}
         sources.append(source)
-        for recipe in extract_document(pdf_path, vocabulary, source, image_dir):
+        extracted = (extract_cookbook(pdf_path, vocabulary, source, image_dir, (pymupdf, clean, normalize, ingredient_keys))
+                     if cookbook else extract_document(pdf_path, vocabulary, source, image_dir))
+        imported_counts[source["id"]] = len(extracted)
+        raw_count += len(extracted)
+        for recipe in extracted:
             number = recipe["sourceRecipeNumber"]
-            previous = recipes_by_number.get(number)
+            if recipe["id"] == "meal-plan-12":
+                recipe["variantLabel"] = "Cu lapte de migdale și zer"
+            # Recipe numbers belong to a book; the newer books start again at 1.
+            key = recipe["id"]
+            reviewed_target = REVIEWED_DUPLICATES.get((source["id"], recipe["sourcePages"][0]))
+            if reviewed_target:
+                previous = next((entry for entry in recipes_by_number.values() if any(
+                    reference["sourceId"] == reviewed_target[0] and reference["pages"] == [reviewed_target[1]]
+                    for reference in entry["sourceReferences"])), None)
+                if previous:
+                    verify_reviewed_duplicate(previous, recipe, normalize)
+                    key = previous["id"]
+            previous = recipes_by_number.get(key)
             if previous:
                 assert normalize(previous["title"]) == normalize(recipe["title"]), f"Different recipes share number {number}"
-                fields = ["servings", "nutrientsPerServing", "instructions", "ingredients"]
+                fields = ["servings", "nutrientsPerServing", "instructions", "ingredients", "activeMinutes", "totalMinutes", "description", "tip"]
                 differences = [field for field in fields if previous[field] != recipe[field]]
                 if differences:
-                    conflicts.append({"recipeNumber": number, "fields": differences})
+                    conflicts.append({"recipeId": key, "fields": differences,
+                                      "sourceReferences": previous["sourceReferences"] + recipe["sourceReferences"],
+                                      "sourceValues": {field: [{"sourceId": previous["sourceReferences"][-1]["sourceId"], "value": previous[field]},
+                                                               {"sourceId": source["id"], "value": recipe[field]}] for field in differences}})
                 recipe["sourceReferences"] = previous["sourceReferences"] + recipe["sourceReferences"]
-            recipes_by_number[number] = recipe
-    recipes = sorted(recipes_by_number.values(), key=lambda recipe: recipe["sourceRecipeNumber"])
+                if cookbook:
+                    # Preserve the canonical ID, but use the traditional book's
+                    # more explicit quantities for the reviewed duplicates.
+                    recipe["id"] = key
+                    recipe["image"] = previous["image"]
+            recipes_by_number[key] = recipe
+    recipes = list(recipes_by_number.values())
+    recipes.sort(key=lambda recipe: (0 if recipe["id"].startswith("meal-plan-") else 1,
+                                    recipe["sourceRecipeNumber"] if recipe["id"].startswith("meal-plan-") else recipe["id"]))
     used_ids = {key for recipe in recipes for ingredient in recipe["ingredients"] for option in ingredient["alternatives"] for key in option}
     catalog = {
         "version": 1,
@@ -220,13 +273,32 @@ def extract(pdf_paths):
         "recipes": recipes,
     }
     output = ROOT / "data/nutrition/suggested-recipes.json"
-    subprocess.run(["node", str(ROOT / "scripts/optimize-recipe-images.mjs"), str(image_dir)], check=True)
+    # Discard only temporary duplicate photographs; user files are untouched.
+    photo_ids = {Path(recipe["image"]).stem for recipe in recipes}
+    for path in image_dir.iterdir():
+        if path.stem not in photo_ids:
+            path.unlink()
+    subprocess.run(["node", str(ROOT / "scripts/optimize-recipe-images.mjs"), str(image_dir)], check=True, cwd=ROOT)
     temporary_images.cleanup()
-    output.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n")
+    write_json(output, catalog)
+    title_groups = {}
+    for recipe in recipes:
+        title_groups.setdefault(re.sub(r"[^a-z0-9]", "", normalize(recipe["title"])), []).append(recipe)
+    report = {"sourceRecipeCounts": imported_counts, "sourceRecordCount": raw_count, "uniqueRecipeCount": len(recipes),
+              "mergedDuplicateCount": catalog["duplicateCount"],
+              "mergedRecipes": [{"id": recipe["id"], "title": recipe["title"], "sourceReferences": recipe["sourceReferences"]}
+                                for recipe in recipes if len(recipe["sourceReferences"]) > 1],
+              "retainedSameTitleVariants": [[{"id": recipe["id"], "title": recipe["title"], "variantLabel": recipe.get("variantLabel"),
+                                              "sourceReferences": recipe["sourceReferences"]} for recipe in group]
+                                            for group in title_groups.values() if len(group) > 1],
+              "sourceNotes": [{"id": recipe["id"], "sourceReferences": recipe["sourceReferences"], "notes": recipe["sourceNotes"]}
+                              for recipe in recipes if recipe.get("sourceNotes")]}
+    write_json(ROOT / "data/nutrition/recipe-import-report.json", report)
     print(f"Extracted {len(recipes)} recipes and photos to {output.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("pdf", type=Path, nargs="+")
-    extract(parser.parse_args().pdf)
+    parser.add_argument("pdf", type=Path, nargs="*", help="Defaults to all five supplied books in canonical order.")
+    extract(parser.parse_args().pdf or [ROOT / name for name in (
+        "237_retete_rezistenta_la_insulina.pdf", "Plan_alimentar_pe_30_de_zile_237_retete.pdf", *COOKBOOKS)])

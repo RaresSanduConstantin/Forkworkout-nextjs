@@ -2,9 +2,6 @@ import type { NextConfig } from "next";
 import withPWAInit from "@ducanh2912/next-pwa";
 
 const nextConfig: NextConfig = {
-  images: {
-    domains: ["raw.githubusercontent.com"],
-  },
   // MuscleMapJS ships raw TypeScript from GitHub; let Next compile it.
   transpilePackages: ["@abdofallah/musclemap-js"],
 };

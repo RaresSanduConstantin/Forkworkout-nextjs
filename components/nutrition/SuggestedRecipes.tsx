@@ -85,7 +85,7 @@ export default function SuggestedRecipes() {
           <h2 className="font-display text-xl font-semibold">A little inspiration for your plate</h2>
         </div>
         <p className="mt-2 text-sm text-muted-foreground">
-          {SUGGESTED_RECIPES.length} recipes from the recipe book and 30-day meal plan.
+          {SUGGESTED_RECIPES.length} recipes from the Romanian recipe books and meal plan.
           Find your next meal, or start with what you have.
         </p>
         <p className="mt-2 text-xs text-muted-foreground">Original recipes in Romanian · Search ingredients in English or Romanian · Available offline</p>
@@ -201,12 +201,12 @@ export default function SuggestedRecipes() {
             <SelectContent>
               <SelectItem value="match">Best match</SelectItem>
               <SelectItem value="difficulty">Easy to hard</SelectItem>
-              <SelectItem value="time">Quickest prep</SelectItem>
+              <SelectItem value="time">Quickest recipes</SelectItem>
             </SelectContent>
           </Select>
         </div>
       </div>
-      <p className="text-xs text-muted-foreground">Difficulty is estimated from preparation time and techniques. Waiting and chilling time are shown separately.</p>
+      <p className="text-xs text-muted-foreground">Difficulty is estimated from the recipe time and techniques. Separate waiting times are shown when provided by the book.</p>
 
       {results.length === 0 ? <EmptyState icon={<CookingPot className="size-9" />} title="Let’s find another recipe"
         description={availability === "ready" ? "No recipes use only these ingredients yet. Try best matches to see what’s missing, or add more ingredients." : "Try fewer filters, a different ingredient, or another recipe name."}
@@ -219,16 +219,17 @@ export default function SuggestedRecipes() {
                 <div className="flex flex-wrap gap-1.5">
                   <Badge variant="outline" className={difficultyClass[recipe.difficulty]}>{RECIPE_DIFFICULTIES[recipe.difficulty]}</Badge>
                   <Badge variant="secondary">{RECIPE_MEALS[recipe.meal]}</Badge>
+                  {recipe.variantLabel && <Badge variant="outline" lang="ro">{recipe.variantLabel}</Badge>}
                 </div>
                 <h3 className="font-display leading-snug font-semibold" lang="ro">{recipe.title}</h3>
                 <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                  <span className="inline-flex items-center gap-1"><Clock3 className="size-3.5" aria-hidden="true" />{formatRecipeTime(recipe.activeMinutes)} prep</span>
+                  <span className="inline-flex items-center gap-1"><Clock3 className="size-3.5" aria-hidden="true" />{formatRecipeTime(recipe.activeMinutes)}{recipe.timeBasis ? " recipe time" : " prep"}</span>
                   {recipe.totalMinutes > recipe.activeMinutes && <span>{formatRecipeTime(recipe.totalMinutes)} total</span>}
                 </p>
-                <p className="text-xs"><span className="font-semibold">{recipe.nutrientsPerServing.caloriesKcal} kcal</span><span className="text-muted-foreground"> · {recipe.nutrientsPerServing.proteinG}g protein / serving</span></p>
+                <p className="text-xs"><span className="font-semibold">{recipe.nutrientLabels?.caloriesKcal ?? `${recipe.nutrientsPerServing.caloriesKcal} kcal`}</span><span className="text-muted-foreground"> · {recipe.nutrientLabels?.proteinG ?? `${recipe.nutrientsPerServing.proteinG}g`} protein / serving</span></p>
                 {hasPantry && <div className={cn("rounded-lg bg-muted p-2.5 text-xs", match.canCook && "bg-emerald-500/10")}>
-                  <p className="font-medium">{match.canCook ? "✓ You have all the ingredients" : `${match.matchedCount} of ${match.requiredCount} ingredients available`}</p>
-                  {!match.canCook && <p className="mt-1 text-muted-foreground">Missing: <span lang="ro">{match.missingIds.slice(0, 3).map(pantryIngredientName).join(", ")}</span>{match.missingIds.length > 3 && ` +${match.missingIds.length - 3} more`}</p>}
+                  <p className="font-medium">{match.sourceIncomplete ? "Check the source notes before cooking" : match.canCook ? "✓ You have all the ingredients" : `${match.matchedCount} of ${match.requiredCount} ingredients available`}</p>
+                  {match.missingIds.length > 0 && <p className="mt-1 text-muted-foreground">Missing: <span lang="ro">{match.missingIds.slice(0, 3).map(pantryIngredientName).join(", ")}</span>{match.missingIds.length > 3 && ` +${match.missingIds.length - 3} more`}</p>}
                 </div>}
                 <Button type="button" variant="outline" className="mt-auto min-h-11 w-full" aria-label={`View recipe ${recipe.title}`} onClick={(event) => {
                   recipeButtonRef.current = event.currentTarget; setSelectedRecipe(recipe);
@@ -253,24 +254,30 @@ export default function SuggestedRecipes() {
               <div className="flex flex-wrap gap-2">
                 <Badge variant="outline" className={difficultyClass[selectedRecipe.difficulty]}>{RECIPE_DIFFICULTIES[selectedRecipe.difficulty]} · estimated</Badge>
                 <Badge variant="secondary">{RECIPE_MEALS[selectedRecipe.meal]}</Badge>
-                <Badge variant="outline">Makes {selectedRecipe.servings} {selectedRecipe.servings === 1 ? "serving" : "servings"}</Badge>
+                {selectedRecipe.variantLabel && <Badge variant="outline" lang="ro">{selectedRecipe.variantLabel}</Badge>}
+                <Badge variant="outline">Makes {selectedRecipe.yieldLabel ? <span lang="ro">{selectedRecipe.yieldLabel}</span> : `${selectedRecipe.servings} ${selectedRecipe.servings === 1 ? "serving" : "servings"}`}</Badge>
               </div>
               <dl className="grid grid-cols-2 gap-3 text-sm">
-                <div><dt className="text-muted-foreground">Preparation</dt><dd className="font-medium">{formatRecipeTime(selectedRecipe.activeMinutes)}</dd></div>
-                <div><dt className="text-muted-foreground">Total, including waiting</dt><dd className="font-medium">{formatRecipeTime(selectedRecipe.totalMinutes)}</dd></div>
+                <div><dt className="text-muted-foreground">{selectedRecipe.timeBasis ? "Recipe time" : "Preparation"}</dt><dd className="font-medium">{formatRecipeTime(selectedRecipe.activeMinutes)}</dd></div>
+                {!selectedRecipe.timeBasis && <div><dt className="text-muted-foreground">Total, including waiting</dt><dd className="font-medium">{formatRecipeTime(selectedRecipe.totalMinutes)}</dd></div>}
               </dl>
+              {selectedRecipe.timeBasis && <p className="text-xs text-muted-foreground">The book gives one recipe time. Check the steps for additional resting, chilling, or marinating.</p>}
+              {selectedRecipe.sourceNotes && <aside className="rounded-xl border p-3 text-sm">
+                <h3 className="mb-1 font-semibold">Source notes</h3>
+                {selectedRecipe.sourceNotes.map((note) => <p key={note} lang="ro" className="leading-relaxed">{note}</p>)}
+              </aside>}
               <div className="rounded-xl bg-muted p-3">
-                <h3 className="mb-2 text-xs font-medium text-muted-foreground">Nutrition per serving</h3>
+                <h3 className="mb-2 text-xs font-medium text-muted-foreground">Nutrition per serving{selectedRecipe.servingLabel && <> · <span lang="ro">{selectedRecipe.servingLabel}</span></>}</h3>
                 <dl className="grid grid-cols-3 gap-3 text-sm sm:grid-cols-5">
-                  {([["Calories", `${selectedRecipe.nutrientsPerServing.caloriesKcal} kcal`], ["Protein", `${selectedRecipe.nutrientsPerServing.proteinG}g`],
-                    ["Carbs", `${selectedRecipe.nutrientsPerServing.carbsG}g`], ["Fat", `${selectedRecipe.nutrientsPerServing.fatG}g`], ["Fibre", `${selectedRecipe.nutrientsPerServing.fibreG}g`]]).map(([label, value]) =>
+                  {([["Calories", selectedRecipe.nutrientLabels?.caloriesKcal ?? `${selectedRecipe.nutrientsPerServing.caloriesKcal} kcal`], ["Protein", selectedRecipe.nutrientLabels?.proteinG ?? `${selectedRecipe.nutrientsPerServing.proteinG}g`],
+                    ["Carbs", selectedRecipe.nutrientLabels?.carbsG ?? `${selectedRecipe.nutrientsPerServing.carbsG}g`], ["Fat", selectedRecipe.nutrientLabels?.fatG ?? `${selectedRecipe.nutrientsPerServing.fatG}g`], ["Fibre", selectedRecipe.nutrientLabels?.fibreG ?? (selectedRecipe.nutrientsPerServing.fibreG === undefined ? "Not provided" : `${selectedRecipe.nutrientsPerServing.fibreG}g`)]]).map(([label, value]) =>
                     <div key={label}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="font-semibold tabular-nums">{value}</dd></div>)}
                 </dl>
               </div>
               {hasPantry && selectedMatch && <div className="rounded-lg border p-3 text-sm" role="status">
-                <p className="font-medium">{selectedMatch.canCook ? "You have all the required ingredients" : `${selectedMatch.missingIds.length} ingredients missing`}</p>
-                {!selectedMatch.canCook && <p className="mt-1 text-muted-foreground" lang="ro">{selectedMatch.missingIds.map(pantryIngredientName).join(", ")}</p>}
-                <p className="mt-1 text-xs text-muted-foreground">Check amounts below for the full batch of {selectedRecipe.servings} {selectedRecipe.servings === 1 ? "serving" : "servings"}.</p>
+                <p className="font-medium">{selectedMatch.sourceIncomplete ? "Check the source notes before cooking" : selectedMatch.canCook ? "You have all the required ingredients" : `${selectedMatch.missingIds.length} ingredients missing`}</p>
+                {selectedMatch.missingIds.length > 0 && <p className="mt-1 text-muted-foreground" lang="ro">{selectedMatch.missingIds.map(pantryIngredientName).join(", ")}</p>}
+                <p className="mt-1 text-xs text-muted-foreground">Check amounts below for the full batch{selectedRecipe.yieldLabel ? <>: <span lang="ro">{selectedRecipe.yieldLabel}</span></> : ` of ${selectedRecipe.servings} ${selectedRecipe.servings === 1 ? "serving" : "servings"}`}.</p>
               </div>}
               <section aria-label="Recipe ingredients">
                 <h3 className="mb-3 font-semibold">Ingredients <span className="text-sm font-normal text-muted-foreground">· full recipe</span></h3>
@@ -282,7 +289,7 @@ export default function SuggestedRecipes() {
                         {have ? <Check className="size-4" aria-hidden="true" /> : <ShoppingBasket className="size-4" aria-hidden="true" />}
                         <span className="sr-only">{have ? "Available: " : ingredient.optional ? "Optional: " : "Missing: "}</span>
                       </span> : <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-muted-foreground" />}
-                      <span lang="ro">{ingredient.text}</span>{ingredient.optional && <Badge variant="outline" className="shrink-0 text-[10px]">Optional</Badge>}
+                      <span lang="ro">{ingredient.group && <span className="mb-1 block text-xs text-muted-foreground">{ingredient.group}</span>}{ingredient.text}</span>{ingredient.optional && <Badge variant="outline" className="shrink-0 text-[10px]">Optional</Badge>}
                     </li>;
                   })}
                 </ul>
@@ -296,9 +303,13 @@ export default function SuggestedRecipes() {
                   </li>)}
                 </ol>
               </section>
-              <aside className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-sm">
+              {selectedRecipe.tip && <aside className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-sm">
                 <h3 className="mb-1 font-semibold">Author’s tip</h3><p lang="ro" className="leading-relaxed">{selectedRecipe.tip}</p>
-              </aside>
+              </aside>}
+              {selectedRecipe.sourceDietaryNotes && <section aria-label="Notes from the book" className="text-sm">
+                <h3 className="mb-2 font-semibold">Allergen and substitution notes from the book</h3>
+                <p lang="ro" className="leading-relaxed text-muted-foreground">{selectedRecipe.sourceDietaryNotes}</p>
+              </section>}
               <DialogClose asChild><Button type="button" variant="outline" className="min-h-11 w-full">Back to recipes</Button></DialogClose>
             </div>
           </>}

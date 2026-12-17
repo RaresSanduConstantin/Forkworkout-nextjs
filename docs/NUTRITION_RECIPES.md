@@ -4,7 +4,47 @@ Nutrition → Suggested Recipes offers a bundled, offline recipe collection.
 It is separate from the user's saved recipes, favourites, and daily food log.
 Browsing and kitchen filters do not write to browser storage or call an API.
 
-## Source
+## Sources
+
+| PDF | Pages | Recipe records |
+| --- | ---: | ---: |
+| `237_retete_rezistenta_la_insulina.pdf` | 535 | 237 |
+| `Plan_alimentar_pe_30_de_zile_237_retete.pdf` | 104 | 35 |
+| `RETETE-DE-POSTv2.pdf` | 269 | 142 |
+| `RETETE-INTERNATIONALEv2.pdf` | 206 | 120 |
+| `RETETE-TRADITIONALEv3.pdf` | 295 | 100 |
+
+The five user-supplied PDFs contain **634 recipe records**, consolidated into
+**597 unique recipes with photographs**. The newer books add **360 unique
+recipes** after merging two repeats. Recipes retain the original Romanian text.
+Only the complete, photographed recipe sections enter the app catalog;
+introductory nutrition advice, promotion, and the separate DIY foundation guides
+are not presented as additional complete recipe cards.
+
+### Duplicate review
+
+- The original book and bonus meal plan overlap on **35** numbered recipes.
+  Numbers identify duplicates only within that original pair of publications;
+  titles must agree. Their ingredients, instructions, servings, and nutrients
+  match. The plan remains canonical for those records.
+- **Tocană de legume cu orez** (international PDF p.84, traditional PDF p.213)
+  and **Drob de miel tradițional** (international p.79, traditional p.251) are
+  the two reviewed additional repeats. They retain their international IDs and
+  photographs, use the traditional book's more explicit text, and reference
+  both pages. Differences, including preparation times and metric annotations,
+  are preserved with values from each source in `sourceDifferences`.
+- Same-title eggplant salads, bean salads, and cocoa/strawberry chia puddings
+  use different ingredients or quantities. These remain separate recipes with
+  clarifying variant badges. Similar instructions alone do not authorize a
+  merge: several smoothie recipes reuse instructions with different foods.
+- Import rules verify each reviewed duplicate's title, ingredient identities,
+  portions, nutrients, and instructions before merging. Changed PDFs require
+  another review. IDs are namespaced by book; every source recipe remains
+  traceable through its PDF page reference.
+- `data/nutrition/recipe-import-report.json` records per-source counts, all 37
+  merged repeats, retained same-title variants, and source inconsistencies.
+
+### Original book and meal plan
 
 - Files supplied by the user: `237_retete_rezistenta_la_insulina.pdf` (535
   pages) and `Plan_alimentar_pe_30_de_zile_237_retete.pdf` (104 pages).
@@ -12,7 +52,7 @@ Browsing and kitchen filters do not write to browser storage or call an API.
   pe 30 de zile**, Bogdan Tîrziu.
 - The book contains **237 complete recipes**. The bonus plan repeats **35** of
   them, seven each for breakfast, lunch, dinner, snacks, and dessert.
-- The catalog contains 237 unique recipes. All 35 overlapping records have
+- These two sources contribute 237 unique recipes. All 35 overlapping records have
   identical ingredients, steps, portions, and nutrients; they retain references
   to both sources. Stable original recipe numbers identify duplicates; matching
   titles are required before merging. Conflicting fields are recorded in the
@@ -35,10 +75,14 @@ as import metadata and are not displayed in the recipe browser or detail view.
 - `data/nutrition/recipe-ingredients.json`: reviewed ingredient vocabulary,
   extraction patterns, English/Romanian search aliases, pantry basics.
 - `data/nutrition/suggested-recipes.json`: generated app catalog.
-- `public/images/recipes/meal-plan-*.webp`: extracted photographs, resized to at
-  most 800 pixels and compressed as WebP (about 7.4 MiB for all 237).
+- `public/images/recipes/{meal-plan,fasting,international,traditional}-*.webp`:
+  597 extracted photographs, resized to at most 800 pixels and compressed as
+  WebP (the 360 new photographs add approximately 12.8 MiB).
 - `scripts/extract-meal-plan-recipes.py`: repeatable extraction from the source
   PDFs, using text positions to preserve wrapped ingredients and numbered steps.
+- `scripts/recipe_pdf_import.py`: extraction for the three newer layouts,
+  matching vector bullets to text lines, preserving ingredient sections and
+  alternative fillings, and verifying reviewed duplicate pairs.
 - `scripts/optimize-recipe-images.mjs`: photo conversion using Next's existing
   Sharp dependency. JPEG intermediates remain in a temporary directory.
 - `lib/nutrition/suggested-recipes.ts`: search, filters, sorting, and matching.
@@ -47,8 +91,14 @@ as import metadata and are not displayed in the recipe browser or detail view.
 With PyMuPDF installed in a Python environment:
 
 ```sh
-python3 scripts/extract-meal-plan-recipes.py /path/to/237_retete_rezistenta_la_insulina.pdf /path/to/Plan_alimentar_pe_30_de_zile_237_retete.pdf
+python3 scripts/extract-meal-plan-recipes.py
+python3 -m unittest discover -s scripts -p 'test_*.py'
 ```
+
+The default imports all five PDFs from the repository root in canonical order.
+When using files elsewhere, pass all five paths explicitly. Input order is
+normalized so overlapping records regenerate consistently. Unsupported filenames
+and repeated input files fail before catalog output is replaced.
 
 PyMuPDF is a development extraction tool, not a JavaScript/runtime dependency.
 The source PDFs stay outside `public/`; the app only ships extracted records
@@ -75,6 +125,35 @@ Main dishes are discoverable under both Lunch and Dinner.
 Preparation and total time are separate. Overnight oats with five minutes of
 work and six hours of waiting remain easy. Times, portions, and nutrients are
 source values; the app does not infer a weight yield or recalculate nutrition.
+
+The three newer books usually give one time without separating active work from
+waiting. These records use `timeBasis: "source-unspecified"`; cards and details
+say **Recipe time**, and the detail reminds readers to check the steps for
+additional waiting. Times are read from the positioned page header, not the
+first time mentioned in instruction text. New difficulty estimates use that
+source time and step count; they are not ratings supplied by the author.
+
+Batch yields and nutritional portions retain their original labels (loaves,
+rolls, pieces, slices, grams, and millilitres). A loaf is not counted as one
+nutritional serving when the book provides nutrition per slice without a slice
+count: `servings` is null, with the original yield and portion labels retained.
+Approximation markers and ranges such as `~1–2 g` remain visible. Missing fibre
+is shown as **Not provided**, rather than invented or treated as zero.
+
+The source occasionally contains inconsistent or incomplete instructions. For
+example, international p.58 omits the eggs' quantity, fasting p.150 mentions
+carrots absent from its ingredient list, and traditional p.190 mentions unlisted
+vegetables. These are retained with source notes and are excluded from **I can
+make it**/**Missing up to 2** assurances. Ingredients are not invented to fill
+those gaps. Author-provided allergen and substitution text is retained as source
+text, without deriving dietary-suitability filters from it.
+
+Fasting p.225 disagrees on one versus two portions, and the banana bread on
+fasting p.232 disagrees on its yield: six slices in the top header versus ten
+beside the ingredients. Both labels are retained, the serving count stays
+unknown, and the discrepancies appear in source notes.
+Conversely, traditional p.180 explicitly makes 12 mici and gives nutrition for
+three mici, or four servings; the batch and nutritional portions stay distinct.
 
 ## Kitchen matching
 
@@ -107,6 +186,30 @@ difficulty/time sorting, detail content, and keyboard dismissal/focus return.
 Device/PWA QA should additionally check cold offline launch, touch ingredient
 selection, a long recipe dialog, dark mode, and screen-reader pronunciation of
 Romanian content.
+
+### Verification on 2026-12-17
+
+- `npm test`: 58 files, 384 tests passed, including extraction, ingredient
+  matching, search relevance, source discrepancies, serving units, and dialogs.
+- `python3 -m unittest discover -s scripts -p 'test_*.py'`: four importer tests
+  passed, covering explicit substitutions, fraction slashes, complete alternative
+  fillings, and rejecting changed duplicate pairs.
+- TypeScript checking, focused ESLint, `git diff --check`, and an isolated
+  production build passed. No dependencies or persistence schemas changed.
+- All eight nutrition browser checks passed against that production build at
+  mobile, tablet, desktop, and iPhone WebKit sizes. Development hot refresh
+  interrupted initial checks, so final browser QA used the isolated build.
+- Inspected actual mobile recipe details, desktop variants, and a long
+  traditional recipe dialog. Screenshots are in `artifacts/browser/`.
+- A fresh browser loaded only the daily nutrition log online, waited for the
+  service worker, then reloaded offline. Its first visit to Suggested Recipes
+  could search for and open **Turte de Crăciun cu miere**, decode its previously
+  unseen photo, and read all eight ingredients and five steps, without runtime
+  errors. The service-worker manifest includes all 597 photographs.
+- All 634 source records have unique source/page references; all 597 catalog
+  IDs and complete recipe-content signatures are distinct, with no missing or
+  unused photographs. Regeneration leaves catalog, report, and image bytes and
+  modification times unchanged for identical source inputs.
 
 ### Verification on 2026-12-15
 
