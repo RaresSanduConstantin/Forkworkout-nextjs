@@ -51,25 +51,48 @@ assets, in addition to the existing app and recipe photographs. Once cached,
 exercise images do not require GitHub or another network service. Failed image
 loads show a readable message while retaining the exercise instructions.
 
+### Updating an installed app
+
+An older installed service worker can retain the catalog from before image
+references were added. Rebuilding on Vercel does not clear that device cache.
+At build time, `next.config.ts` hashes the catalog contents and exposes the
+version to the exercise loader. The loader requests
+`/json/exercises.json?catalogVersion=<content hash>`, so an older worker misses
+its previous cache entry and retrieves the current catalog online.
+
+The updated worker ignores this specific parameter when matching its precache,
+so the same request continues to work offline after installation. Future catalog
+changes automatically produce a new version. Temporary failed requests remain
+retryable instead of permanently caching an empty library for the app session.
+No workout records, custom exercises, storage keys, or backups are reset.
+
 ## Verification on 2026-12-17
 
 - All 873 exercises retain their original names, instructions, muscle groups,
   equipment, and other metadata. Only image references are added to the catalog.
-- `npm test`: 59 files, 387 tests passed. Image checks verify coverage, duplicate
+- `npm test`: 60 files, 389 tests passed. Image checks verify coverage, duplicate
   handling, every WebP's dimensions and SHA-256, license integrity, and renamed
   exercise inheritance without persisting image metadata in user storage.
+  Catalog checks cover bypassing old cached metadata and retrying failed loads.
 - TypeScript, focused ESLint, `git diff --check`, and a separate production build
   passed. The existing Google Fonts fetch failed temporarily; retrying the
   unmodified build succeeded.
-- Eight exercise-image Playwright cases passed at mobile, tablet, desktop, and
-  iPhone WebKit sizes. They check local URLs, full-frame carousel navigation,
-  44-pixel controls, renamed exercises, and readable image-error fallbacks.
-  The existing 16 nutrition and workout viewport browser cases also passed.
+- Twelve exercise-image Playwright cases passed at mobile, tablet, desktop, and
+  iPhone WebKit sizes. They check versioned catalog requests, local URLs,
+  full-frame carousel navigation, 44-pixel controls, renamed exercises, and
+  readable image-error fallbacks. The existing 16 nutrition and workout viewport
+  browser cases also passed (28 total).
 - The production service-worker manifest includes all 1,721 unique exercise
   images and the exercise JSON. A fresh browser visited only the exercise
   library online, waited for installation, then reloaded offline. It opened
   **Zottman Curl** for the first time, decoded both images, and displayed all
   eight instructions without runtime errors; cache inspection confirmed all
   1,721 images were present.
+- A separate upgrade check kept a legacy service worker controlling the app and
+  returning an image-free catalog at the original URL. The new versioned request
+  loaded both **3/4 Sit-Up** images while a saved workout remained byte-for-byte
+  unchanged. With the updated production worker installed, the versioned request
+  also loaded both **Zottman Curl** images and eight instructions after an offline
+  reload, with no runtime errors.
 - Inspected actual mobile and desktop screenshots in `artifacts/browser/`.
   Re-running the importer reproduced identical bytes without rewriting files.

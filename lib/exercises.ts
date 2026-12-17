@@ -38,6 +38,10 @@ export type LibraryExercise = {
 let cache: LibraryExercise[] | null = null;
 let inflight: Promise<LibraryExercise[]> | null = null;
 
+export const EXERCISE_CATALOG_URL = `/json/exercises.json?catalogVersion=${encodeURIComponent(
+  process.env.NEXT_PUBLIC_EXERCISE_CATALOG_VERSION || "local-images-v1"
+)}`;
+
 /** Bundled exercises + custom ones (custom wins on a name clash). */
 function withCustom(bundled: LibraryExercise[]): LibraryExercise[] {
   const custom = getCustomExercises();
@@ -71,8 +75,11 @@ export function getCachedLibrary(): LibraryExercise[] {
 export function loadExerciseLibrary(): Promise<LibraryExercise[]> {
   if (cache) return Promise.resolve(withCustom(cache));
   if (!inflight) {
-    inflight = fetch("/json/exercises.json")
-      .then((r) => r.json())
+    inflight = fetch(EXERCISE_CATALOG_URL)
+      .then((response) => {
+        if (response.ok === false) throw new Error("Exercise catalog unavailable");
+        return response.json();
+      })
       .then((d) => {
         cache = ((d.exercises || []) as LibraryExercise[]).map((exercise) => ({
           ...exercise,
@@ -81,8 +88,11 @@ export function loadExerciseLibrary(): Promise<LibraryExercise[]> {
         return withCustom(cache);
       })
       .catch(() => {
-        cache = [];
-        return withCustom(cache);
+        // A temporary update/network failure must not permanently cache an
+        // empty library for the rest of this app session.
+        cache = null;
+        inflight = null;
+        return withCustom([]);
       });
   }
   return inflight;

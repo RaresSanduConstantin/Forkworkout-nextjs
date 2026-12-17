@@ -1,5 +1,29 @@
 import { expect, test } from "@playwright/test";
 
+test("an older cached exercise catalog cannot hide the local demonstration images", async ({ page }) => {
+  const requests: string[] = [];
+  await page.route("**/json/exercises.json*", async (route) => {
+    const url = new URL(route.request().url());
+    requests.push(url.href);
+    if (url.searchParams.has("catalogVersion")) {
+      await route.continue();
+      return;
+    }
+    const response = await route.fetch();
+    const legacy = await response.json();
+    for (const exercise of legacy.exercises) delete exercise.images;
+    await route.fulfill({ response, json: legacy });
+  });
+  await page.goto("/exercises");
+  await page.getByRole("textbox", { name: "Search exercises" }).fill("3/4 Sit-Up");
+  await page.getByRole("button", { name: "How to do 3/4 Sit-Up", exact: true }).click();
+  const image = page.getByRole("dialog").getByRole("img", { name: "3/4 Sit-Up demonstration 1", exact: true });
+  await expect(image).toBeVisible();
+  await image.evaluate(async (node) => (node as HTMLImageElement).decode());
+  expect(requests.some((url) => new URL(url).searchParams.has("catalogVersion"))).toBe(true);
+  expect(requests.every((url) => new URL(url).searchParams.has("catalogVersion"))).toBe(true);
+});
+
 test("exercise demonstrations use local images and show both complete poses", async ({ page }, testInfo) => {
   const imageRequests: string[] = [];
   const errors: string[] = [];

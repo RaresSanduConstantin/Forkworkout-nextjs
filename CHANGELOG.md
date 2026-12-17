@@ -150,6 +150,9 @@ using `Added`, `Changed`, `Fixed`, `Removed`, and `Security` where appropriate.
 
 ### Fixed
 
+- Installed apps now request an exercise catalog tied to the deployed catalog
+  contents, preventing older service-worker caches from hiding the new local
+  images after an update. Catalog loads also recover after temporary failures.
 - Customized library exercises keep their original demonstration images after
   renaming. Demonstrations show the full image and a readable fallback when an
   image cannot load.

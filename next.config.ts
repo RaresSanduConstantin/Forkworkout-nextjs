@@ -1,7 +1,18 @@
 import type { NextConfig } from "next";
 import withPWAInit from "@ducanh2912/next-pwa";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const exerciseCatalogVersion = createHash("sha256")
+  .update(readFileSync(join(process.cwd(), "public/json/exercises.json")))
+  .digest("hex")
+  .slice(0, 16);
 
 const nextConfig: NextConfig = {
+  // Change the request URL whenever catalog bytes change. An installed older
+  // service worker can otherwise serve its pre-image catalog to a new app.
+  env: { NEXT_PUBLIC_EXERCISE_CATALOG_VERSION: exerciseCatalogVersion },
   // MuscleMapJS ships raw TypeScript from GitHub; let Next compile it.
   transpilePackages: ["@abdofallah/musclemap-js"],
 };
@@ -28,6 +39,9 @@ const withPWA = withPWAInit({
   },
   workboxOptions: {
     disableDevLogs: true,
+    // Older workers do not ignore this parameter and fetch the new URL online.
+    // Updated workers serve it from the current catalog's precache offline.
+    ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^catalogVersion$/],
     runtimeCaching: [
       {
         // Barcode responses are cached at the server/CDN layer. The installed
