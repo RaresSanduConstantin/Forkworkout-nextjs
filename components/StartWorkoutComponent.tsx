@@ -211,6 +211,7 @@ const StartWorkoutComponent = () => {
   const [vibrationSupported, setVibrationSupported] = useState(false);
   const [restNextLabel, setRestNextLabel] = useState<string | null>(null);
   const restHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const restPillRef = useRef<HTMLButtonElement | null>(null);
   const restReturnFocusRef = useRef<HTMLButtonElement | null>(null);
   const pendingSetScrollRef = useRef<SessionSetTarget | null>(null);
   const restExpandedRef = useRef(false);
@@ -1193,7 +1194,7 @@ const StartWorkoutComponent = () => {
     if (!eff) return;
     restReturnFocusRef.current = trigger;
     // Completing a set may leave its number input focused on iOS. Dismiss that
-    // keyboard before opening rest, and never restore input focus on close.
+    // keyboard before starting rest, and never restore input focus on close.
     if (document.activeElement instanceof HTMLElement && document.activeElement.matches("input, textarea, [contenteditable=true]")) {
       document.activeElement.blur();
     }
@@ -1202,7 +1203,7 @@ const StartWorkoutComponent = () => {
     setRestNextLabel(label);
     setCountdown(eff);
     setRestEndsAt(endsAt);
-    setRestMinimized(false);
+    setRestMinimized(true);
     setResting(true);
     persistRestTimer({ endsAt, nextLabel: label ?? undefined });
     // This runs from a user tap, so play the start sound and unlock the end
@@ -1413,7 +1414,7 @@ const StartWorkoutComponent = () => {
   if (!workout) return null;
 
   return (
-    <PageContainer hasBottomBar>
+    <PageContainer hasBottomBar className={resting ? "pb-[calc(11rem+env(safe-area-inset-bottom))]" : "pb-[calc(7rem+env(safe-area-inset-bottom))]"}>
       <div className="mb-3 flex items-center justify-between">
         <Button variant="ghost" size="sm" className="gap-1 px-2" onClick={requestExit}>
           <ArrowLeft className="size-4" />
@@ -2235,8 +2236,9 @@ const StartWorkoutComponent = () => {
           }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            if (restReturnFocusRef.current?.isConnected) {
-              restReturnFocusRef.current.focus({ preventScroll: true });
+            const returnFocus = restPillRef.current ?? restReturnFocusRef.current;
+            if (returnFocus?.isConnected) {
+              returnFocus.focus({ preventScroll: true });
             }
             // Superset focus changes wait until the modal and its scroll lock
             // have gone away instead of scrolling the document underneath it.
@@ -2320,21 +2322,24 @@ const StartWorkoutComponent = () => {
 
       {/* Minimized rest timer — floating pill that keeps counting down */}
       {resting && restMinimized && (
-        <ViewportAnchor bottom="calc(5rem + env(safe-area-inset-bottom))" className="z-50 flex justify-center px-4">
-          <div className="flex items-center gap-3 rounded-full border bg-background/95 py-2 pl-4 pr-2 shadow-lg backdrop-blur">
-            <button
-              type="button"
+        <ViewportAnchor bottom="calc(5rem + env(safe-area-inset-bottom))" className="pointer-events-none z-40 flex justify-center px-4" data-rest-timer-pill>
+          <div className="pointer-events-auto flex items-center gap-1 rounded-full border bg-background/95 py-1 pl-2 pr-1 shadow-lg backdrop-blur">
+            <Button
+              ref={restPillRef}
+              variant="ghost"
               onClick={() => setRestMinimized(false)}
-              className="flex items-center gap-2 text-sm font-medium"
-              aria-label="Reopen rest timer"
+              className="h-11 gap-2 rounded-full px-3"
+              aria-label="Open rest timer"
+              aria-describedby="rest-pill-countdown"
+              aria-haspopup="dialog"
             >
               <Timer className="size-4 text-primary" />
-              <span className="font-mono tabular-nums text-primary">Rest {countdown}s</span>
-            </button>
+              <span id="rest-pill-countdown" className="font-mono tabular-nums text-primary">Rest {countdown}s</span>
+            </Button>
             <Button
               variant="ghost"
               size="icon-sm"
-              className="rounded-full text-muted-foreground hover:text-destructive"
+              className="size-11 rounded-full text-muted-foreground hover:text-destructive"
               onClick={stopRest}
               aria-label="Skip rest"
             >
@@ -2664,10 +2669,10 @@ const StartWorkoutComponent = () => {
       </Dialog>
 
       <BottomActionBar role="region" aria-label="Workout actions">
-        <Button variant="outline" className="flex-1" onClick={requestExit}>
+        <Button variant="outline" className="h-11 flex-1" onClick={requestExit}>
           Cancel
         </Button>
-        <Button className="flex-1" onClick={requestFinish}>
+        <Button className="h-11 flex-1" onClick={requestFinish}>
           Finish Workout
         </Button>
       </BottomActionBar>

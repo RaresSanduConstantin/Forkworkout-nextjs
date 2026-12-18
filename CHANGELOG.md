@@ -150,6 +150,10 @@ using `Added`, `Changed`, `Fixed`, `Removed`, and `Security` where appropriate.
 
 ### Fixed
 
+- Kept Cancel and Finish Workout fixed to the screen bottom while scrolling,
+  including at the end of long workouts. Rest now starts as a compact countdown
+  pill above the bar; tap it to open the full timer, without interrupting the
+  workout or locking page scrolling after every completed set.
 - Installed apps now request an exercise catalog tied to the deployed catalog
   contents, preventing older service-worker caches from hiding the new local
   images after an update. Catalog loads also recover after temporary failures.

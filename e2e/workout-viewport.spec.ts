@@ -65,12 +65,13 @@ async function assertVisibleScreen(page: Page, dialog = true) {
     const bar = document.querySelector('[aria-label="Workout actions"]')!.getBoundingClientRect();
     const modal = document.querySelector("[data-rest-timer-dialog]")?.getBoundingClientRect();
     return {
-      barAtBottom: Math.abs(bar.bottom - bottom) < 2,
-      barFits: bar.top >= screen.offset && bar.left >= -1 && bar.right <= screen.width + 1,
+      barFixed: getComputedStyle(document.querySelector('[aria-label="Workout actions"]')!).position === "fixed",
+      barAtBottom: Math.abs(bar.bottom - innerHeight) < 2,
+      barFits: bar.top >= 0 && bar.left >= -1 && bar.right <= innerWidth + 1,
       dialogFits: !checkDialog || Boolean(modal && modal.top >= screen.offset - 1 && modal.bottom <= bottom + 1 && modal.left >= -1 && modal.right <= screen.width + 1),
       overflow: document.documentElement.scrollWidth > innerWidth,
     };
-  }, dialog)).toEqual({ barAtBottom: true, barFits: true, dialogFits: true, overflow: false });
+  }, dialog)).toEqual({ barFixed: true, barAtBottom: true, barFits: true, dialogFits: true, overflow: false });
 }
 
 async function savedSession(page: Page): Promise<ActiveSession> {
@@ -86,6 +87,12 @@ test("rest and finish controls recover after keyboard, scroll, rotation and app 
   // Safari touch buttons can leave the number input focused when the tap fires.
   await set.getByRole("button", { name: "Mark set done", exact: true }).dispatchEvent("click");
   const rest = page.locator("[data-rest-timer-dialog]");
+  const pill = page.getByRole("button", { name: "Open rest timer", exact: true });
+  await expect(rest).toBeHidden();
+  await expect(pill).toBeVisible();
+  await expect(set.getByRole("spinbutton", { name: "Reps for set 3", exact: true })).not.toBeFocused();
+  await assertVisibleScreen(page, false);
+  await pill.click();
   await expect(rest).toBeVisible();
   await expect(rest.getByRole("heading", { name: "Rest Time" })).toBeFocused();
   await assertVisibleScreen(page);
@@ -107,11 +114,10 @@ test("rest and finish controls recover after keyboard, scroll, rotation and app 
 
   await rest.getByRole("button", { name: "Minimize", exact: true }).click();
   await expect(rest).toBeHidden();
-  await expect(set.getByRole("button", { name: "Set done — tap to undo", exact: true })).toBeFocused();
+  await expect(pill).toBeFocused();
   await page.evaluate(() => scrollTo(0, 1000));
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(500);
   await assertVisibleScreen(page, false);
-  const pill = page.getByRole("button", { name: "Reopen rest timer", exact: true });
   await expect(pill).toBeVisible();
   await pill.click();
   await expect(rest).toBeVisible();
@@ -140,12 +146,13 @@ test("rest and finish controls recover after keyboard, scroll, rotation and app 
   expect(errors).toEqual([]);
 });
 
-test("supersets wait until rest closes before scrolling to the next round", async ({ page }) => {
+test("supersets advance to the next round with rest minimized", async ({ page }) => {
   await openWorkout(page, true);
   const first = page.locator('[data-session-set="0-0"]');
   const second = page.locator('[data-session-set="1-0"]');
   await first.getByRole("button", { name: "Mark set done", exact: true }).click();
   await expect(page.locator("[data-rest-timer-dialog]")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Open rest timer", exact: true })).toBeHidden();
   await second.scrollIntoViewIfNeeded();
   await page.evaluate(() => {
     const original = Element.prototype.scrollIntoView;
@@ -158,12 +165,67 @@ test("supersets wait until rest closes before scrolling to the next round", asyn
   });
   await second.getByRole("button", { name: "Mark set done", exact: true }).click();
   const rest = page.locator("[data-rest-timer-dialog]");
-  await expect(rest).toBeVisible();
-  // Allow the previously scheduled double-animation-frame scroll to execute.
-  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))));
-  expect(await page.evaluate(() => (window as unknown as { sessionScrolls: string[] }).sessionScrolls)).toEqual([]);
+  await expect(rest).toBeHidden();
+  const pill = page.getByRole("button", { name: "Open rest timer", exact: true });
+  await expect(pill).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { sessionScrolls: string[] }).sessionScrolls)).toContain("0-1");
+  await pill.click();
   await rest.getByRole("button", { name: "Skip Rest", exact: true }).click();
   await expect(rest).toBeHidden();
-  await expect.poll(() => page.evaluate(() => (window as unknown as { sessionScrolls: string[] }).sessionScrolls)).toContain("0-1");
+  await expect(pill).toBeHidden();
   await assertVisibleScreen(page, false);
+});
+
+test("the bottom bar and rest pill stay fixed at the end of a long workout and after reload", async ({ page }, testInfo) => {
+  await openWorkout(page);
+  const set = page.locator('[data-session-set="3-2"]');
+  await set.getByRole("button", { name: "Mark set done", exact: true }).click();
+  const pill = page.getByRole("button", { name: "Open rest timer", exact: true });
+  const rest = page.locator("[data-rest-timer-dialog]");
+  await expect(pill).toBeVisible();
+  await expect(rest).toBeHidden();
+  const deadline = (await savedSession(page)).restTimer!.endsAt;
+
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await assertVisibleScreen(page, false);
+  await expect.poll(() => page.evaluate(() => {
+    const bar = document.querySelector('[aria-label="Workout actions"]')!.getBoundingClientRect();
+    const pill = document.querySelector('[data-rest-timer-pill] button')!.getBoundingClientRect();
+    return pill.bottom < bar.top && pill.top >= 0;
+  })).toBe(true);
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    // Mobile WebKit has no mouse-wheel API. Exercise document scrolling on
+    // every project, including repeated attempts to move past the bottom.
+    await page.evaluate(() => scrollBy(0, innerHeight));
+    await assertVisibleScreen(page, false);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
+  expect(await page.evaluate(() => getComputedStyle(document.body).overflow)).not.toBe("hidden");
+  for (const control of [pill, page.getByRole("button", { name: "Skip rest", exact: true }), page.getByRole("button", { name: "Finish Workout", exact: true }), page.getByRole("region", { name: "Workout actions" }).getByRole("button", { name: "Cancel", exact: true })]) {
+    expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  await testInfo.attach("fixed-bar-and-minimized-rest", { body: await page.screenshot({ path: `artifacts/browser/workout-fixed-bottom-${testInfo.project.name}.png`, animations: "disabled" }), contentType: "image/png" });
+
+  await page.reload();
+  await expect(pill).toBeVisible();
+  await expect(rest).toBeHidden();
+  expect((await savedSession(page)).restTimer!.endsAt).toBe(deadline);
+  expect((await savedSession(page)).exercises[3].sets[2].status).toBe("done");
+  await assertVisibleScreen(page, false);
+  await pill.click();
+  await rest.getByRole("button", { name: "+10s", exact: true }).click();
+  await expect.poll(async () => (await savedSession(page)).restTimer!.endsAt).toBe(deadline + 10000);
+  await rest.getByRole("button", { name: "Minimize", exact: true }).click();
+  await expect(pill).toBeFocused();
+  await page.getByRole("button", { name: "Skip rest", exact: true }).click();
+  await expect(pill).toBeHidden();
+  await expect.poll(async () => (await savedSession(page)).restTimer).toBeNull();
+
+  await page.getByRole("region", { name: "Workout actions" }).getByRole("button", { name: "Cancel", exact: true }).click();
+  const exit = page.getByRole("dialog", { name: "Leave this workout?", exact: true });
+  await expect(exit).toBeVisible();
+  await exit.getByRole("button", { name: "Keep going", exact: true }).click();
+  await expect(exit).toBeHidden();
+  expect((await savedSession(page)).exercises[3].sets[2].status).toBe("done");
 });

@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import { ViewportAnchor } from "./ViewportAnchor";
 
 /**
- * Sticky bottom action bar for thumb-reachable primary actions on mobile.
+ * Fixed bottom action bar for thumb-reachable primary actions on mobile.
  * Pair with `<PageContainer hasBottomBar />` so content isn't obscured.
  */
 export function BottomActionBar({
